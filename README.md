@@ -31,9 +31,9 @@ Everything lives in `src/config.ts`. Anything left as a placeholder stays hidden
 2. Ads. Set `adsenseClient` (ca-pub-...) and `adsenseSlot` from your AdSense account. The script then loads and one responsive ad renders on the result screen. Also:
    - add `public/ads.txt` with the line AdSense gives you, for example `google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0`;
    - in AdSense, turn on the Google consent message for EEA, UK and Switzerland visitors under Privacy and messaging.
-3. Analytics. In the Vercel dashboard open the round-nine-game project, Analytics, Enable. Then set `vercelAnalytics: true`. Events sent: start, answer, dodge, offer, end, share.
+3. Analytics. The site is on Cloudflare Pages, so Vercel Analytics does not apply; keep `vercelAnalytics: false` and turn on Cloudflare Web Analytics in the Pages dashboard instead, which needs no code. The in-game events start, answer, dodge, offer, end and share stay wired for later.
 4. Skit links. Fill `channels.x`, `channels.xiaohongshu`, `channels.youtube`. Empty ones are hidden.
-5. Deploy: `npm run deploy`. It runs the unit tests, deploys with `vercel --prod --archive=tgz`, and then runs the play-through against production.
+5. Deploy: `npm run deploy` builds and uploads `dist` to Cloudflare Pages, project `round-nine-game`. Then run `npm run e2e:live` for the play-through against production. Security headers and redirects live in `public/_headers` and `public/_redirects`.
 
 If the domain ever changes, update `siteUrl` in `src/config.ts` and redeploy. `index.html` and `public/privacy.html` use `%SITE_URL%`, and `robots.txt` and `sitemap.xml` are generated at build time by `scripts/site-plugin.ts`.
 

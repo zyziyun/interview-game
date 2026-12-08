@@ -401,7 +401,7 @@ describe('round 2 fixes', () => {
     const { robotsTxt, sitemapXml, fillSite } = await import('../scripts/site-plugin');
     for (const f of ['../index.html', '../public/privacy.html']) {
       const html = readFileSync(new URL(f, import.meta.url), 'utf8');
-      expect(html).not.toMatch(/https:\/\/[a-z0-9.-]+\.vercel\.app/);
+      expect(html).not.toMatch(/https:\/\/[a-z0-9.-]+\.(vercel\.app|pages\.dev)/);
       expect(fillSite(html, CONFIG.siteUrl)).not.toContain('%SITE_URL%');
     }
     expect(robotsTxt(CONFIG.siteUrl)).toContain(`${CONFIG.siteUrl}/sitemap.xml`);
