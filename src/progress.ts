@@ -6,13 +6,15 @@ export interface Progress {
   lastDaily?: string; // YYYY-MM-DD of the last finished daily
   streak: number;
   bestEndless: number;
+  /** Every ending this browser has reached, in the order found. */
+  endings: string[];
   daily?: { day: string; run: RunState; ms: number };
 }
 
 const KEY = 'rn.progress.v1';
 
 export function emptyProgress(): Progress {
-  return { streak: 0, bestEndless: 0 };
+  return { streak: 0, bestEndless: 0, endings: [] };
 }
 
 function prevDay(day: string): string {
@@ -39,6 +41,13 @@ export function recordEndless(p: Progress, rounds: number): Progress {
   return rounds > p.bestEndless ? { ...p, bestEndless: rounds } : p;
 }
 
+export function recordEnding(p: Progress, ending: string): Progress {
+  return p.endings.includes(ending) ? p : { ...p, endings: [...p.endings, ending] };
+}
+
+/** True until the first finished run, so the home screen can greet a newcomer instead of showing zeros. */
+export const isNewPlayer = (p: Progress) => !p.lastDaily && p.bestEndless === 0 && p.endings.length === 0;
+
 export function loadProgress(): Progress {
   try {
     const raw = localStorage.getItem(KEY);
@@ -61,7 +70,7 @@ export function saveProgress(p: Progress) {
 /** One emoji per round, like a scorecard you can paste anywhere. */
 export function trailEmoji(h: HistoryEntry): string {
   if (h.kind === 'offer') return '';
-  // Same colors as the card: green kept it real, navy sold out, gold hedged, red inbox chaos.
+  // Same colors as the card: green kept it real, blue sold out, gold hedged, red inbox chaos.
   if (h.kind === 'dodge') return (h.hits ?? 0) === 0 ? '🟩' : (h.hits ?? 0) <= 2 ? '🟨' : '🟥';
   if (h.choice === undefined || h.choice < 0) return '⬛';
   const q = questionById(h.qid!);

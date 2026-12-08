@@ -71,6 +71,22 @@ const DAILY_SLOTS: (Slot | 'dodge')[] = [
 
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 
+/** Days from a to b, both YYYY-MM-DD. */
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+
+/** A question counts as new for two weeks after it shipped. */
+export const NEW_DAYS = 14;
+export function isNewQuestion(q: Question, day: string): boolean {
+  if (!q.added) return false;
+  const age = daysBetween(q.added, day);
+  return age >= 0 && age < NEW_DAYS;
+}
+
+/** How many questions shipped in the 7 days up to and including `day`. */
+export function newThisWeek(day: string): number {
+  return QUESTIONS.filter((q) => q.added && daysBetween(q.added, day) >= 0 && daysBetween(q.added, day) < 7).length;
+}
+
 export function questionById(id: string): Question {
   const q = QUESTIONS.find((x) => x.id === id);
   if (!q) throw new Error(`unknown question ${id}`);
