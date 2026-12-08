@@ -10,7 +10,7 @@ import {
   type EndingId,
   type EmailKind,
 } from './content';
-import { makeRng, dailyNumber } from './rng';
+import { makeRng, dailyNumber, LAUNCH_DATE } from './rng';
 
 export type Mode = 'daily' | 'endless';
 
@@ -108,28 +108,71 @@ export function createRun(mode: Mode, seed: string, day?: string): RunState {
   };
 }
 
+const SLOTS: Slot[] = ['recruiter', 'hm', 'coding', 'culture', 'calibration', 'final'];
+const addDays = (d: string, k: number) => new Date(Date.parse(d) + k * 86400000).toISOString().slice(0, 10);
+
+/** Ids of the newest dated batch on `day`, if it shipped less than NEW_DAYS ago. Empty otherwise. */
+export function freshBatch(day: string): Set<string> {
+  let newest = '';
+  for (const q of QUESTIONS) if (q.added && q.added <= day && q.added > newest) newest = q.added;
+  if (!newest || daysBetween(newest, day) >= NEW_DAYS) return new Set();
+  return new Set(QUESTIONS.filter((q) => q.added === newest).map((q) => q.id));
+}
+
+// Real daily seeds walk a fixed shuffle per slot, so a streak player sees every question before a repeat.
+// While a batch is fresh, a day with no fresh question swaps one forward from later in the same deck.
+// A swap only reorders the current deck, so the walk still covers every question once per cycle.
+// Days are simulated in order from launch and memoized, so every player gets the same plan.
+interface SlotDeck {
+  cycle: number;
+  deck: string[];
+  prevLast?: string;
+}
+const dailyPlans: Record<Slot, string>[] = [];
+const slotDecks = {} as Record<Slot, SlotDeck>;
+
+function dailyPlan(n: number): Record<Slot, string> {
+  for (let k = dailyPlans.length; k <= n; k++) {
+    const picks = {} as Record<Slot, string>;
+    for (const slot of SLOTS) {
+      const pool = QUESTIONS.filter((q) => q.slot === slot);
+      const c = Math.floor(k / pool.length);
+      let st = slotDecks[slot];
+      if (!st || st.cycle !== c) {
+        const deck = makeRng(`slot:${slot}:${c}`).shuffle(pool).map((q) => q.id);
+        const prevLast = st?.deck[st.deck.length - 1];
+        // No back-to-back repeat across a deck boundary.
+        if (deck[0] === prevLast) [deck[0], deck[1]] = [deck[1], deck[0]];
+        st = slotDecks[slot] = { cycle: c, deck, prevLast };
+      }
+      picks[slot] = st.deck[k % pool.length];
+    }
+    const fresh = freshBatch(addDays(LAUNCH_DATE, k));
+    if (fresh.size && !SLOTS.some((slot) => fresh.has(picks[slot]))) {
+      for (let t = 0; t < SLOTS.length; t++) {
+        const slot = SLOTS[(k + t) % SLOTS.length];
+        const { deck, prevLast } = slotDecks[slot];
+        const i = k % deck.length;
+        const j = deck.findIndex((id, x) => x > i && fresh.has(id) && !(i === 0 && id === prevLast));
+        if (j < 0) continue;
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+        picks[slot] = deck[i];
+        break;
+      }
+    }
+    dailyPlans.push(picks);
+  }
+  return dailyPlans[n];
+}
+
 /** The spec for any round number. Deterministic in (mode, seed, round). */
 export function roundSpec(state: Pick<RunState, 'mode' | 'seed'>, round: number): RoundSpec {
   if (state.mode === 'daily') {
     const slot = DAILY_SLOTS[(round - 1) % DAILY_SLOTS.length];
     if (slot === 'dodge') return { kind: 'dodge', level: Math.ceil(round / 3) };
-    const pool = QUESTIONS.filter((q) => q.slot === slot);
     const day = /^daily:(\d{4}-\d{2}-\d{2})$/.exec(state.seed)?.[1];
-    if (day) {
-      // Real daily seeds walk a fixed shuffle per slot, so a streak player sees every question before a repeat.
-      const n = dailyNumber(day) - 1;
-      const cycle = Math.floor(n / pool.length);
-      const deckFor = (c: number) => {
-        const d = makeRng(`slot:${slot}:${c}`).shuffle(pool);
-        // No back-to-back repeat across a deck boundary.
-        if (c > 0) {
-          const prev = makeRng(`slot:${slot}:${c - 1}`).shuffle(pool);
-          if (d[0].id === prev[prev.length - 1].id) [d[0], d[1]] = [d[1], d[0]];
-        }
-        return d;
-      };
-      return { kind: 'question', qid: deckFor(cycle)[n % pool.length].id };
-    }
+    if (day) return { kind: 'question', qid: dailyPlan(dailyNumber(day) - 1)[slot] };
+    const pool = QUESTIONS.filter((q) => q.slot === slot);
     return { kind: 'question', qid: makeRng(`${state.seed}:q:${round}`).pick(pool).id };
   }
   // Endless: every third round is an inbox, the rest walk a shuffled deck of all questions.

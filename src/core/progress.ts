@@ -1,4 +1,4 @@
-// Streak, saved daily result and endless best. Pure helpers plus a thin localStorage layer.
+// Streak, saved daily result, endless best and endings found. Pure helpers; each shell stores them its own way.
 import type { RunState, HistoryEntry } from './engine';
 import { questionById } from './engine';
 
@@ -11,7 +11,6 @@ export interface Progress {
   daily?: { day: string; run: RunState; ms: number };
 }
 
-const KEY = 'rn.progress.v1';
 
 export function emptyProgress(): Progress {
   return { streak: 0, bestEndless: 0, endings: [] };
@@ -47,25 +46,6 @@ export function recordEnding(p: Progress, ending: string): Progress {
 
 /** True until the first finished run, so the home screen can greet a newcomer instead of showing zeros. */
 export const isNewPlayer = (p: Progress) => !p.lastDaily && p.bestEndless === 0 && p.endings.length === 0;
-
-export function loadProgress(): Progress {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return emptyProgress();
-    const p = JSON.parse(raw) as Progress;
-    return { ...emptyProgress(), ...p };
-  } catch {
-    return emptyProgress();
-  }
-}
-
-export function saveProgress(p: Progress) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(p));
-  } catch {
-    /* private mode */
-  }
-}
 
 /** One emoji per round, like a scorecard you can paste anywhere. */
 export function trailEmoji(h: HistoryEntry): string {

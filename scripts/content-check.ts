@@ -1,6 +1,6 @@
 // Freshness gate for the daily CI job: fails when no new question has shipped for MAX_AGE days.
 // The fix is always the same: add questions to src/content.ts with `added: 'YYYY-MM-DD'`.
-import { QUESTIONS } from '../src/content';
+import { QUESTIONS } from '../src/core/content';
 
 const MAX_AGE = 21;
 const dated = QUESTIONS.filter((q) => q.added).map((q) => q.added!).sort();

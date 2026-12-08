@@ -21,10 +21,10 @@ import {
   HIT_COST,
   PLAYER_Y,
   type RunState,
-} from '../src/engine';
-import { QUESTIONS, OFFERS, ENDINGS, EMAILS } from '../src/content';
-import { dailyNumber, makeRng } from '../src/rng';
-import { liveStreak, recordDaily, emptyProgress, trail, recordEndless } from '../src/progress';
+} from '../src/core/engine';
+import { QUESTIONS, OFFERS, ENDINGS, EMAILS } from '../src/core/content';
+import { dailyNumber, makeRng } from '../src/core/rng';
+import { liveStreak, recordDaily, emptyProgress, trail, recordEndless } from '../src/core/progress';
 
 /** Play a whole daily run with a strategy. Dodge rounds take a fixed number of hits. */
 function playDaily(seed: string, pick: (qid: string) => number, hits = 1, offer: 'first' | 'decline' = 'first'): RunState {
@@ -347,7 +347,7 @@ describe('progress and share text', () => {
 
 describe('round 2 fixes', () => {
   it('inbox damage is capped per round', async () => {
-    const { INBOX_CAP } = await import('../src/engine');
+    const { INBOX_CAP } = await import('../src/core/engine');
     let s = createRun('daily', 'cap');
     s = answer(s, 0, 5000);
     const before = s.sanity;
@@ -356,7 +356,7 @@ describe('round 2 fixes', () => {
   });
 
   it('a real daily walks each slot pool before repeating', async () => {
-    const { SLOT_INVITES } = await import('../src/content');
+    const { SLOT_INVITES } = await import('../src/core/content');
     expect(Object.keys(SLOT_INVITES)).toHaveLength(6);
     const firstRound = (day: string) => (roundSpec({ mode: 'daily', seed: `daily:${day}` }, 1) as { qid: string }).qid;
     const pool = QUESTIONS.filter((q) => q.slot === 'recruiter').length;
@@ -368,7 +368,7 @@ describe('round 2 fixes', () => {
   });
 
   it('offer risk labels follow the twist chance', async () => {
-    const { offerRisk } = await import('../src/engine');
+    const { offerRisk } = await import('../src/core/engine');
     expect(offerRisk('startup')).toBe('high');
     expect(offerRisk('bigco')).toBe('low');
     expect(offerRisk('counter')).toBe('none');
@@ -376,7 +376,7 @@ describe('round 2 fixes', () => {
   });
 
   it('calibration hint reflects the meters', async () => {
-    const { calibrationHint } = await import('../src/engine');
+    const { calibrationHint } = await import('../src/core/engine');
     expect(calibrationHint(20, 90)).toBe('honest');
     expect(calibrationHint(90, 30)).toBe('eager');
     expect(calibrationHint(60, 70)).toBe('fine');
@@ -406,7 +406,8 @@ describe('round 2 fixes', () => {
     }
     expect(robotsTxt(CONFIG.siteUrl)).toContain(`${CONFIG.siteUrl}/sitemap.xml`);
     const map = sitemapXml(CONFIG.siteUrl, '2026-12-08');
-    expect(map).toContain(`<loc>${CONFIG.siteUrl}/</loc>`);
+    for (const p of ['/', '/zh/', '/fr/', '/es/']) expect(map).toContain(`<loc>${CONFIG.siteUrl}${p}</loc>`);
+    expect(map).toContain('hreflang="x-default"');
     expect(map).toContain('<lastmod>2026-12-08</lastmod>');
   });
 });
@@ -446,12 +447,12 @@ describe('round 2 recheck fixes', () => {
 describe('i18n hygiene', () => {
   it('every UI string is used somewhere in the app', async () => {
     const { readFileSync, readdirSync } = await import('node:fs');
-    const i18n = readFileSync('src/i18n.ts', 'utf8');
+    const i18n = readFileSync('src/core/messages.ts', 'utf8');
     const block = i18n.slice(i18n.indexOf('const UI = {'), i18n.indexOf('} as const;'));
     const keys = [...block.matchAll(/^ {2}([a-zA-Z0-9_]+): \{/gm)].map((m) => m[1]);
     const files = (dir: string): string[] =>
-      readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(`${dir}/${e.name}`) : e.name.endsWith('.ts') && e.name !== 'i18n.ts' ? [`${dir}/${e.name}`] : []));
-    const src = files('src').map((f) => readFileSync(f, 'utf8')).join('\n');
+      readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(`${dir}/${e.name}`) : e.name.endsWith('.ts') && e.name !== 'messages.ts' ? [`${dir}/${e.name}`] : []));
+    const src = files('src').map((f) => readFileSync(f, 'utf8')).join('\n') + i18n.slice(i18n.indexOf('} as const;'));
     const unused = keys.filter((k) => !src.includes(`'${k}'`));
     expect(keys.length).toBeGreaterThan(40);
     expect(unused).toEqual([]);
@@ -460,7 +461,7 @@ describe('i18n hygiene', () => {
 
 describe('freshness', () => {
   it('counts questions shipped this week and tags them new for two weeks', async () => {
-    const { newThisWeek, isNewQuestion, NEW_DAYS } = await import('../src/engine');
+    const { newThisWeek, isNewQuestion, NEW_DAYS } = await import('../src/core/engine');
     const q = QUESTIONS.find((x) => x.added)!;
     expect(newThisWeek(q.added!)).toBeGreaterThan(0);
     expect(isNewQuestion(q, q.added!)).toBe(true);

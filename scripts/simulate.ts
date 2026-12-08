@@ -1,5 +1,5 @@
-import { createRun, currentSpec, answer, finishDodge, chooseOffer, corporateIndex, questionById } from '../src/engine';
-import { makeRng } from '../src/rng';
+import { createRun, currentSpec, answer, finishDodge, chooseOffer, corporateIndex, questionById } from '../src/core/engine';
+import { makeRng } from '../src/core/rng';
 const strategies: Record<string,(q:string,r:any)=>number> = {
   corporate: (q)=>corporateIndex(questionById(q)),
   honest: (q)=>{const o=questionById(q).opts; let b=0; o.forEach((x,i)=>{if(x.s>o[b].s)b=i}); return b},

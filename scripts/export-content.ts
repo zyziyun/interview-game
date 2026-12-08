@@ -1,6 +1,6 @@
 // Dumps every joke to markdown so reviewers can read it without the code.
 import { writeFileSync } from 'node:fs';
-import { QUESTIONS, SLOT_TITLES, TIMEOUT_REACTIONS, EMAILS, OFFERS, ENDINGS } from '../src/content';
+import { QUESTIONS, SLOT_TITLES, TIMEOUT_REACTIONS, EMAILS, OFFERS, ENDINGS } from '../src/core/content';
 
 const out: string[] = ['# Round Nine content bank', ''];
 let slot = '';
