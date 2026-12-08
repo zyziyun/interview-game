@@ -21,7 +21,7 @@ const UI = {
   how1: { en: 'Answer Rachel before the timer runs out.', zh: '倒计时结束前回答 Rachel。' },
   how2: { en: 'Selling out raises Vibes. Honesty keeps Sanity.', zh: '说场面话涨印象分，说真话保住理智。' },
   how3: { en: 'In the inbox, tap a lane to dodge emails.', zh: '收件箱回合，点哪条道就去哪条道，躲开邮件。' },
-  how4: { en: 'Silence counts as yes. Sanity at zero and you are ghosted.', zh: '不说话就算同意。理智归零，你就被已读不回了。' },
+  how4: { en: 'Silence counts as yes. Sanity at zero and you are ghosted.', zh: '不说话就算同意。理智归零，你的申请就石沉大海了。' },
   challenge: { en: 'A friend got', zh: '你的朋友拿到了' },
   challengeTail: { en: 'Your turn.', zh: '轮到你了。' },
   vibes: { en: 'Vibes', zh: '印象分' },

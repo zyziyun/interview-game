@@ -148,9 +148,9 @@ function home() {
     <div class="topbar"><span class="brand"><span class="nine">9</span>${t('title')}</span>${langToggle()}</div>
     ${
       ch
-        ? `<div class="challenge" data-testid="challenge"><b>${esc(tl(ENDINGS[ch.ending].friend))}</b> ${
+        ? `<div class="challenge" data-testid="challenge"><b>${esc(tl(ENDINGS[ch.ending].friend))}</b>${getLang() === 'zh' ? '' : ' '}${
             ch.mode === 'endless' ? `${ch.num} ${t('rounds')} · ` : ''
-          }${t('vibes')} ${ch.vibes} · ${t('sanity')} ${ch.sanity}. ${t('challengeTail')}</div>`
+          }${t('vibes')} ${ch.vibes} · ${t('sanity')} ${ch.sanity}${getLang() === 'zh' ? '。' : '. '}${t('challengeTail')}</div>`
         : ''
     }
     <section class="invite" aria-label="${t('inviteTitle')}">
@@ -516,13 +516,14 @@ function offers() {
           return `<article class="offer">
             <h3>${esc(tl(o.company))}</h3>
             <ul>${o.lines.map((l) => `<li>${esc(tl(l))}</li>`).join('')}</ul>
+            <p class="offer-cost">${o.v ? `${o.v > 0 ? '+' : ''}${o.v} ${t('vibes')}` : ''}${o.v && o.s ? ' · ' : ''}${o.s ? `${o.s > 0 ? '+' : ''}${o.s} ${t('sanity')}` : ''}</p>
             <p class="risk risk-${offerRisk(o.id)}">${esc(tl(RISK[offerRisk(o.id)]))}</p>
             <button class="btn primary small" data-offer="${o.id}" data-testid="accept">${t('accept')}</button>
           </article>`;
         })
         .join('')}
     </div>
-    <div class="cta"><button class="btn ghost" data-offer="decline" data-testid="decline">${t('declineAll')}</button></div>
+    <div class="cta"><button class="btn ghost" data-offer="decline" data-testid="decline">${t('declineAll')} · +8 ${t('sanity')}</button></div>
   </main>`;
   bindLang();
   focusScreen();
