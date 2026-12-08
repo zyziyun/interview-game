@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://round-nine-game.vercel.app/sitemap.xml
