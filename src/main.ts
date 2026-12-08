@@ -20,15 +20,20 @@ import {
   bestMoment,
   LANES,
   PLAYER_Y,
+  VIBES_PASS,
+  SANITY_FLOOR,
+  offerRisk,
+  calibrationHint,
   type DodgeState,
   type RunState,
 } from './engine';
-import { EMAILS, ENDINGS, OFFERS, SLOT_TITLES, TIMEOUT_REACTIONS, type OfferId } from './content';
+import { EMAILS, ENDINGS, OFFERS, SLOT_INVITES, SLOT_TITLES, TIMEOUT_REACTIONS, type OfferId } from './content';
+import { HINTS, RISK, INBOX_LINES, INBOX_HIT_LINE } from './lines';
 import { dateKey, dailyNumber, makeRng } from './rng';
 import { detectLang, getLang, roundLabel, setLang, t, tl, type Lang } from './i18n';
 import { liveStreak, loadProgress, recordDaily, recordEndless, saveProgress, trail, type Progress } from './progress';
 import { rachelSvg, youSvg, type Mood } from './avatar';
-import { drawCard, cardBlob } from './card';
+import { drawCard, cardBlob, loadRachel } from './card';
 import { CONFIG, isSet } from './config';
 import { initAnalytics, track } from './analytics';
 
@@ -40,19 +45,54 @@ let progress: Progress = loadProgress();
 let run: RunState | null = null;
 let runMs = 0; // play time, only counted while the tab is visible
 let raf = 0;
-let pending: number[] = [];
+interface Pending {
+  id: number;
+  fn: () => void;
+  due: number;
+  left: number;
+}
+let pending: Pending[] = [];
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 function clearTimers() {
   cancelAnimationFrame(raf);
-  pending.forEach((id) => clearTimeout(id));
+  pending.forEach((p) => clearTimeout(p.id));
   pending = [];
   window.onkeydown = null;
+  // Every screen starts at the top, so the stamp and the question are never cut off.
+  window.scrollTo(0, 0);
 }
 
 function later(fn: () => void, ms: number) {
-  pending.push(window.setTimeout(fn, ms));
+  const p: Pending = { id: 0, fn, due: performance.now() + ms, left: ms };
+  p.id = window.setTimeout(() => {
+    pending = pending.filter((x) => x !== p);
+    fn();
+  }, ms);
+  pending.push(p);
+}
+
+// Auto-advance timers pause while the tab is hidden, so nobody misses a punchline.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    for (const p of pending) {
+      clearTimeout(p.id);
+      p.left = Math.max(0, p.due - performance.now());
+    }
+  } else {
+    const resume = pending;
+    pending = [];
+    for (const p of resume) later(p.fn, p.left);
+  }
+});
+
+/** Move focus to the new screen so screen readers announce it. */
+function focusScreen() {
+  const main = app.querySelector<HTMLElement>('main');
+  if (!main) return;
+  main.tabIndex = -1;
+  main.focus({ preventScroll: true });
 }
 
 function today(): string {
@@ -86,11 +126,13 @@ function meters(): string {
   return `<header class="hud">
     <div class="hud-top"><span class="round-pill">${esc(roundLabel(run.round, total))}</span>${langToggle()}</div>
     <div class="meters">
-      <div class="meter" aria-label="${t('vibes')} ${run.vibes}"><span>${t('vibes')}</span><div class="bar"><i class="v" style="width:${run.vibes}%"></i></div><b>${run.vibes}</b></div>
-      <div class="meter" aria-label="${t('sanity')} ${run.sanity}"><span>${t('sanity')}</span><div class="bar"><i class="s${run.sanity < 30 ? ' low' : ''}" style="width:${run.sanity}%"></i></div><b>${run.sanity}</b></div>
+      <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${run.vibes}" aria-label="${t('vibes')}"><span>${t('vibes')}</span><div class="bar"><i class="v" style="width:${run.vibes}%"></i><em class="tick" style="left:${VIBES_PASS}%" title="${t('tickVibes')}"></em></div><b>${run.vibes}</b></div>
+      <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${run.sanity}" aria-label="${t('sanity')}"><span>${t('sanity')}</span><div class="bar"><i class="s${run.sanity < SANITY_FLOOR ? ' low' : ''}" style="width:${run.sanity}%"></i><em class="tick" style="left:${SANITY_FLOOR}%" title="${t('tickSanity')}"></em></div><b>${run.sanity}</b></div>
     </div>
   </header>`;
 }
+
+const colon = () => (getLang() === 'zh' ? '：' : ':');
 
 // ---------- Home ----------
 
@@ -106,9 +148,9 @@ function home() {
     <div class="topbar"><span class="brand"><span class="nine">9</span>${t('title')}</span>${langToggle()}</div>
     ${
       ch
-        ? `<div class="challenge" data-testid="challenge">${t('challenge')} <b>${esc(tl(ENDINGS[ch.ending].title))}</b>${
-            ch.mode === 'endless' ? ` · ${ch.num} ${t('rounds')}` : ''
-          }. ${t('challengeTail')}</div>`
+        ? `<div class="challenge" data-testid="challenge"><b>${esc(tl(ENDINGS[ch.ending].friend))}</b> ${
+            ch.mode === 'endless' ? `${ch.num} ${t('rounds')} · ` : ''
+          }${t('vibes')} ${ch.vibes} · ${t('sanity')} ${ch.sanity}. ${t('challengeTail')}</div>`
         : ''
     }
     <section class="invite" aria-label="${t('inviteTitle')}">
@@ -139,6 +181,7 @@ function home() {
     <footer class="foot">${footerLinks()}<p>${t('fiction')}</p></footer>
   </main>`;
   bindLang();
+  focusScreen();
   bindFooter();
   app.querySelector('#daily')!.addEventListener('click', () => {
     if (doneToday && progress.daily) {
@@ -206,21 +249,25 @@ function roundIntro() {
   rerender = roundIntro;
   const spec = currentSpec(run!);
   const title = spec.kind === 'dodge' ? t('inbox') : tl(SLOT_TITLES[questionById(spec.qid).slot]);
-  const sub = spec.kind === 'dodge' ? t('inboxRound') : `${t('invitedBy')}`;
+  const slot = spec.kind === 'question' ? questionById(spec.qid).slot : null;
+  const sub = spec.kind === 'dodge' ? t('inboxRound') : `${t('invitedBy')}${colon()} ${tl(SLOT_INVITES[slot!])}`;
+  const hint = slot === 'final' ? tl(HINTS[calibrationHint(run!.vibes, run!.sanity)]) : '';
   app.innerHTML = `<main class="screen intro" data-testid="intro">
     ${meters()}
     <section class="intro-card" aria-live="polite">
       <p class="intro-round">${esc(roundLabel(run!.round, totalRounds(run!)))}</p>
       <p class="intro-sub">${esc(sub)}</p>
       <h2>${spec.kind === 'dodge' ? '📥 ' : 'Rachel · '}${esc(title)}</h2>
+      ${hint ? `<p class="intro-hint rachel-hint" data-testid="hint">Rachel${colon()} ${esc(hint)}</p>` : ''}
       ${spec.kind === 'dodge' ? `<p class="intro-hint">${t('inboxHint')}</p>` : `<p class="joining"><span></span><span></span><span></span> ${t('joining')}</p>`}
     </section>
     <div class="cta"><button class="btn primary" id="go" data-testid="go">${t('tapToContinue')}</button></div>
   </main>`;
   bindLang();
+  focusScreen();
   const go = () => (spec.kind === 'dodge' ? dodge() : question());
   app.querySelector('#go')!.addEventListener('click', go);
-  later(go, FAST ? 300 : spec.kind === 'dodge' ? 2600 : 1500);
+  later(go, FAST ? 300 : spec.kind === 'dodge' ? 2600 : hint ? 4000 : 1500);
 }
 
 function question() {
@@ -245,6 +292,7 @@ function question() {
     </div>
   </main>`;
   app.querySelectorAll('.lang-btn').forEach((b) => ((b as HTMLButtonElement).disabled = true));
+  focusScreen();
   const bar = app.querySelector<HTMLElement>('#tbar')!;
   let elapsed = 0;
   let doneQ = false;
@@ -275,10 +323,10 @@ function question() {
   });
 }
 
-function deltaChips(dv: number, ds: number): string {
+function deltaChips(dv: number, ds: number, quick = false): string {
   const chip = (n: number, name: string, cls: string) =>
     n === 0 ? '' : `<span class="chip ${cls} ${n > 0 ? 'up' : 'down'}">${n > 0 ? '+' : ''}${n} ${name}</span>`;
-  return `<div class="chips">${chip(dv, t('vibes'), 'cv')}${chip(ds, t('sanity'), 'cs')}</div>`;
+  return `<div class="chips">${chip(dv, t('vibes'), 'cv')}${chip(ds, t('sanity'), 'cs')}${quick ? `<span class="chip quick">⚡ ${t('quick')}</span>` : ''}</div>`;
 }
 
 function reaction(before: RunState, qid: string, choice: number) {
@@ -298,18 +346,19 @@ function reaction(before: RunState, qid: string, choice: number) {
     ${hud}
     <section class="call">
       <div class="tile">${rachelSvg(mood, 84)}<span class="nametag">Rachel · ${esc(tl(SLOT_TITLES[q.slot]))}</span></div>
-      <p class="you-said"><b>${t('youSaid')}:</b> ${esc(said)}</p>
+      <p class="you-said"><b>${t('youSaid')}${colon()}</b> ${esc(said)}</p>
       <p class="bubble reply" aria-live="polite">${esc(reply)}</p>
-      ${deltaChips(h.dv, h.ds)}
+      ${deltaChips(h.dv, h.ds, choice >= 0 && h.dv !== q.opts[choice].v)}
     </section>
     <div class="cta"><button class="btn primary" id="next" data-testid="next">${t('tapToContinue')}</button></div>
   </main>`;
   bindLang();
+  focusScreen();
   app.querySelector('#next')!.addEventListener('click', next);
   window.onkeydown = (e) => {
     if (e.key === 'Enter' || e.key === ' ') next();
   };
-  later(next, FAST ? 400 : 4200);
+  later(next, FAST ? 400 : 6500);
 }
 
 // ---------- Inbox dodge ----------
@@ -327,6 +376,7 @@ function dodge() {
       ${Array.from({ length: LANES }, (_, i) => `<div class="lane" style="left:${(i * 100) / LANES}%"></div>`).join('')}
       <div class="player" id="player">${youSvg(58)}</div>
       <div class="flash" id="flash"></div>
+      <div class="toast" id="toast" role="status"></div>
     </section>
     <div class="pad">
       <button class="btn pad-btn" id="left" aria-label="${t('left')}" data-testid="left">◀</button>
@@ -334,6 +384,7 @@ function dodge() {
     </div>
   </main>`;
   app.querySelectorAll('.lang-btn').forEach((b) => ((b as HTMLButtonElement).disabled = true));
+  focusScreen();
   const field = app.querySelector<HTMLElement>('#field')!;
   const player = app.querySelector<HTMLElement>('#player')!;
   const dtime = app.querySelector<HTMLElement>('#dtime')!;
@@ -346,9 +397,8 @@ function dodge() {
   field.addEventListener('pointerdown', (e) => {
     const r = field.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width;
-    // Tap a side to step that way; tap a lane directly to jump there.
-    const lane = Math.floor(x * LANES);
-    d = lane === d.lane ? d : setLane(d, d.lane + (lane > d.lane ? 1 : -1));
+    // Tap a lane to jump straight there.
+    d = setLane(d, Math.floor(x * LANES));
   });
   window.onkeydown = (e) => {
     if (e.key === 'ArrowLeft' || e.key === 'a') move(-1);
@@ -356,6 +406,8 @@ function dodge() {
   };
   let lastHits = 0;
   let lastCaught = 0;
+  let lastFakes = 0;
+  const toast = app.querySelector<HTMLElement>('#toast')!;
   loop((dt) => {
     d = stepDodge(d, dt);
     const laneW = 100 / LANES;
@@ -367,8 +419,10 @@ function dodge() {
       let el = nodes.get(it.id);
       if (!el) {
         el = document.createElement('div');
-        el.className = `mail${it.kind !== 'bad' ? ' good' : ''}`;
-        el.innerHTML = `<span class="mail-ico">${it.kind !== 'bad' ? '⭐' : '✉️'}</span><span>${esc(tl(EMAILS[it.email].text))}</span>`;
+        el.className = `mail ${it.kind}`;
+        const ico = it.kind === 'good' ? '⭐' : it.kind === 'fake' ? '⭐' : '✉️';
+        const clip = it.kind === 'fake' ? '<span class="clip" aria-hidden="true">📎 0 KB</span>' : '';
+        el.innerHTML = `<span class="mail-ico">${ico}</span><span>${esc(tl(EMAILS[it.email].text))}${clip}</span>`;
         el.style.left = `${it.lane * laneW + laneW / 2}%`;
         field.appendChild(el);
         nodes.set(it.id, el);
@@ -393,6 +447,13 @@ function dodge() {
       later(() => (player.innerHTML = youSvg(58)), 350);
       navigator.vibrate?.(40);
     }
+    if (d.fakes > lastFakes) {
+      lastFakes = d.fakes;
+      toast.textContent = t('fake');
+      toast.className = 'toast';
+      void toast.offsetWidth;
+      toast.className = 'toast show';
+    }
     if (d.caught > lastCaught) {
       lastCaught = d.caught;
       flash.className = 'flash';
@@ -405,40 +466,39 @@ function dodge() {
       const before = run!;
       run = finishDodge(run!, d.hits, d.caught);
       track('dodge', { hits: d.hits, caught: d.caught });
-      dodgeDone(before, d.hits, d.caught);
+      dodgeDone(before, d.hits, d.caught, d.fakes, d.lastHit);
       return false;
     }
     return true;
   });
 }
 
-function dodgeDone(before: RunState, hits: number, caught: number) {
+function dodgeDone(before: RunState, hits: number, caught: number, fakes: number, lastHit: number) {
   clearTimers();
-  rerender = () => dodgeDone(before, hits, caught);
+  rerender = () => dodgeDone(before, hits, caught, fakes, lastHit);
   const h = run!.history[run!.history.length - 1];
   const saved = run;
   run = { ...run!, round: before.round };
   const hud = meters();
   run = saved;
-  const line =
-    hits === 0
-      ? { en: 'Inbox zero. Rachel is suspicious.', zh: '收件箱清零。Rachel 起了疑心。' }
-      : hits <= 2
-        ? { en: 'A few got through. You replied "Sounds good!" to all of them.', zh: '漏了几封。你每封都回了「好的没问题！」' }
-        : { en: 'You are now in nine group chats about "quick syncs."', zh: '你被拉进了九个「快速对齐」群。' };
+  const band = hits === 0 ? 'clean' : hits <= 2 ? 'some' : 'bad';
+  const line = makeRng(`${run!.seed}:inboxline:${before.round}`).pick(INBOX_LINES[band]);
+  const hitLine = lastHit >= 0 ? tl(INBOX_HIT_LINE).replace('{e}', tl(EMAILS[lastHit].text)) : '';
   app.innerHTML = `<main class="screen reaction" data-testid="dodge-done">
     ${hud}
     <section class="call">
       <div class="tile">${youSvg(84, hits > 2)}<span class="nametag">Emily · ${t('inbox')}</span></div>
       <p class="bubble reply">${esc(tl(line))}</p>
-      <p class="you-said">💢 ${hits} · ⭐ ${caught}</p>
+      ${hitLine ? `<p class="you-said">${esc(hitLine)}</p>` : ''}
+      <p class="you-said">💢 ${hits}${fakes ? ` · ${t('fake')} ${fakes}` : ''} · ⭐ ${caught}</p>
       ${deltaChips(h.dv, h.ds)}
     </section>
     <div class="cta"><button class="btn primary" id="next" data-testid="next">${t('tapToContinue')}</button></div>
   </main>`;
   bindLang();
+  focusScreen();
   app.querySelector('#next')!.addEventListener('click', next);
-  later(next, FAST ? 400 : 3200);
+  later(next, FAST ? 400 : 5000);
 }
 
 // ---------- Offers ----------
@@ -456,6 +516,7 @@ function offers() {
           return `<article class="offer">
             <h3>${esc(tl(o.company))}</h3>
             <ul>${o.lines.map((l) => `<li>${esc(tl(l))}</li>`).join('')}</ul>
+            <p class="risk risk-${offerRisk(o.id)}">${esc(tl(RISK[offerRisk(o.id)]))}</p>
             <button class="btn primary small" data-offer="${o.id}" data-testid="accept">${t('accept')}</button>
           </article>`;
         })
@@ -464,6 +525,7 @@ function offers() {
     <div class="cta"><button class="btn ghost" data-offer="decline" data-testid="decline">${t('declineAll')}</button></div>
   </main>`;
   bindLang();
+  focusScreen();
   app.querySelectorAll<HTMLButtonElement>('[data-offer]').forEach((b) =>
     b.addEventListener('click', () => {
       run = chooseOffer(run!, b.dataset.offer as OfferId | 'decline');
@@ -511,13 +573,13 @@ function result(replay: boolean) {
   const head =
     run!.mode === 'daily'
       ? `${t('daily_n')} #${dailyNumber(run!.day!)}`
-      : `${t('endlessLabel')} · ${roundsSurvived(run!)} ${t('endlessOver')}`;
+      : `${t('endlessLabel')} · ${tl(ending.title)}`;
+  const stampText = run!.mode === 'endless' ? `${roundsSurvived(run!)} ${t('roundsBig')}` : tl(ending.title);
   app.innerHTML = `<main class="screen result" data-testid="result" data-ending="${ending.id}">
     <div class="topbar"><span class="brand"><span class="nine">9</span>${t('title')}</span>${langToggle()}</div>
     <p class="result-head">${esc(head)}</p>
-    <div class="stamp ${ending.tone}" data-testid="ending-title">${esc(tl(ending.title))}</div>
-    <p class="result-body">${esc(tl(ending.body))}</p>
-    <p class="trail" aria-label="round trail">${trail(run!)}</p>
+    <h1 class="stamp ${ending.tone}" data-testid="ending-title">${esc(stampText)}</h1>
+    <p class="sr-only">${esc(tl(ending.body))}</p>
     <figure class="card-preview"><img id="cardimg" alt="${esc(`${tl(ending.title)}. ${tl(ending.body)}${best ? ` Rachel: ${bestLine}` : ''}`)}" data-testid="card-img"/></figure>
     <div class="share-grid">
       <button class="btn primary" id="share" data-testid="share">${t('share')}</button>
@@ -534,11 +596,19 @@ function result(replay: boolean) {
     <canvas id="card" hidden></canvas>
   </main>`;
   bindLang();
+  focusScreen();
   bindFooter();
   const canvas = app.querySelector<HTMLCanvasElement>('#card')!;
-  drawCard(canvas, run!, runMs);
   const img = app.querySelector<HTMLImageElement>('#cardimg')!;
+  drawCard(canvas, run!);
   img.src = canvas.toDataURL('image/png');
+  // Redraw once Rachel's face has loaded. The first draw keeps the screen instant.
+  const shown = run!;
+  loadRachel().then((face) => {
+    if (run !== shown || !img.isConnected) return;
+    drawCard(canvas, shown, face);
+    img.src = canvas.toDataURL('image/png');
+  });
   const url = shareUrl();
   const text = shareText();
   const fileName = `round-nine-${run!.mode === 'daily' ? dailyNumber(run!.day!) : 'endless'}.png`;
@@ -591,11 +661,12 @@ function result(replay: boolean) {
   app.querySelector('#again')?.addEventListener('click', () => start('endless'));
 }
 
+/** Renders nothing until the owner fills in AdSense IDs in config.ts. */
 function adSlot(): string {
   if (isSet(CONFIG.adsenseClient) && isSet(CONFIG.adsenseSlot)) {
     return `<aside class="ad"><span class="ad-label">${t('adLabel')}</span><ins class="adsbygoogle" style="display:block" data-ad-client="${esc(CONFIG.adsenseClient)}" data-ad-slot="${esc(CONFIG.adsenseSlot)}" data-ad-format="auto" data-full-width-responsive="true"></ins></aside>`;
   }
-  return `<aside class="ad placeholder" data-testid="ad-slot"><span class="ad-label">${t('adLabel')}</span><p>${t('adPlaceholder')}</p></aside>`;
+  return '';
 }
 
 function loadAdsense() {

@@ -61,7 +61,8 @@ export function saveProgress(p: Progress) {
 /** One emoji per round, like a scorecard you can paste anywhere. */
 export function trailEmoji(h: HistoryEntry): string {
   if (h.kind === 'offer') return '';
-  if (h.kind === 'dodge') return (h.hits ?? 0) === 0 ? '📭' : (h.hits ?? 0) <= 2 ? '📩' : '📬';
+  // Same colors as the card: green kept it real, navy sold out, gold hedged, red inbox chaos.
+  if (h.kind === 'dodge') return (h.hits ?? 0) === 0 ? '🟩' : (h.hits ?? 0) <= 2 ? '🟨' : '🟥';
   if (h.choice === undefined || h.choice < 0) return '⬛';
   const q = questionById(h.qid!);
   const opt = q.opts[h.choice];
