@@ -1,8 +1,8 @@
 // What a finished run says about itself: the challenge link, the paste text and the "why" line.
-import { encodeChallenge, endingOf, roundsSurvived, VIBES_PASS, SANITY_FLOOR, type RunState } from '../engine';
-import { dailyNumber } from '../rng';
-import { t, tl } from '../i18n';
-import { trail } from '../progress';
+import { encodeChallenge, endingOf, roundsSurvived, VIBES_PASS, SANITY_FLOOR, type RunState } from '../core/engine';
+import { dailyNumber } from '../core/rng';
+import { t, tl } from '../core/messages';
+import { trail } from '../core/progress';
 import { CONFIG } from '../config';
 import { colon } from './dom';
 

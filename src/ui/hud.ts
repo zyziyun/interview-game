@@ -1,17 +1,21 @@
 // Pieces of screen chrome: language switch, meters, delta chips, footer, endings shelf.
-import { totalRounds, VIBES_PASS, SANITY_FLOOR, type RunState } from '../engine';
-import { ENDINGS } from '../content';
-import { getLang, roundLabel, t, tl } from '../i18n';
+import { totalRounds, VIBES_PASS, SANITY_FLOOR, type RunState } from '../core/engine';
+import { ENDINGS } from '../core/content';
+import { getLang, LANGS, roundLabel, t, tl, type Lang } from '../core/messages';
 import { CONFIG, isSet } from '../config';
-import type { Progress } from '../progress';
+import type { Progress } from '../core/progress';
+import { ICON } from './icons';
 import { esc } from './dom';
 
+const LANG_LABEL: Record<Lang, string> = { en: 'EN', zh: '中文', fr: 'FR', es: 'ES' };
+const LANG_NAME: Record<Lang, string> = { en: 'English', zh: '中文', fr: 'Français', es: 'Español' };
+
+/** Language switcher on every screen. A native select keeps it one thumb-sized control for four languages. */
 export function langToggle(): string {
   const l = getLang();
-  return `<div class="lang" role="group" aria-label="Language">
-    <button class="lang-btn${l === 'en' ? ' on' : ''}" data-lang="en" aria-pressed="${l === 'en'}">EN</button>
-    <button class="lang-btn${l === 'zh' ? ' on' : ''}" data-lang="zh" aria-pressed="${l === 'zh'}">中文</button>
-  </div>`;
+  return `<label class="lang"><span class="sr-only">${t('language')}</span><select data-lang data-testid="lang" aria-label="${t('language')}">${LANGS.map(
+    (x) => `<option value="${x}"${x === l ? ' selected' : ''} lang="${x}" label="${LANG_LABEL[x]}">${LANG_NAME[x]}</option>`,
+  ).join('')}</select></label>`;
 }
 
 export function meters(st: RunState | null): string {
@@ -29,7 +33,7 @@ export function meters(st: RunState | null): string {
 export function deltaChips(dv: number, ds: number, quick = false): string {
   const chip = (n: number, name: string, cls: string) =>
     n === 0 ? '' : `<span class="chip ${cls} ${n > 0 ? 'up' : 'down'}">${n > 0 ? '+' : ''}${n} ${name}</span>`;
-  return `<div class="chips">${chip(dv, t('vibes'), 'cv')}${chip(ds, t('sanity'), 'cs')}${quick ? `<span class="chip quick">⚡ ${t('quick')}</span>` : ''}</div>`;
+  return `<div class="chips">${chip(dv, t('vibes'), 'cv')}${chip(ds, t('sanity'), 'cs')}${quick ? `<span class="chip quick">${ICON.bolt} ${t('quick')}</span>` : ''}</div>`;
 }
 
 /** The endings collection: found ones are stamped, the rest stay sealed. */
@@ -53,7 +57,7 @@ export function footerLinks(): string {
   ].filter(([, u]) => isSet(u));
   if (chanLinks.length)
     links.push(`<span>${t('watch')}: ${chanLinks.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener" data-track="channel">${n}</a>`).join(' · ')}</span>`);
-  if (isSet(CONFIG.paypalUrl)) links.push(`<a href="${esc(CONFIG.paypalUrl)}" target="_blank" rel="noopener" data-track="tip">☕ ${t('tip')}</a>`);
+  if (isSet(CONFIG.paypalUrl)) links.push(`<a href="${esc(CONFIG.paypalUrl)}" target="_blank" rel="noopener" data-track="tip">${t('tip')}</a>`);
   links.push(`<a href="/privacy.html">${t('privacy')}</a>`);
   return `<nav class="links">${links.join('<span class="dot">·</span>')}</nav>`;
 }

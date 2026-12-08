@@ -2,22 +2,19 @@
 import {
   chooseOffer,
   offerRisk,
-} from '../engine';
-import { OFFERS, type OfferId } from '../content';
-import { RISK } from '../lines';
-import { t, tl } from '../i18n';
+} from '../core/engine';
+import { OFFERS, type OfferId } from '../core/content';
+import { RISK } from '../core/lines';
+import { t, tl } from '../core/messages';
 import { track } from '../analytics';
-import { app, esc, focusScreen } from '../ui/dom';
-import { clearTimers } from '../ui/timers';
+import { app, esc } from '../ui/dom';
 import { meters } from '../ui/hud';
 import { S } from '../state';
+import { screen } from '../ui/screen';
 import { result } from './result';
-import { bindLang } from '../ui/bind';
 
 export function offers() {
-  clearTimers();
-  S.rerender = offers;
-  app.innerHTML = `<main class="screen offers" data-testid="offers">
+  screen(`<main class="screen offers" data-testid="offers">
     ${meters(S.run)}
     <h2 class="offers-title">${t('offersTitle')}</h2>
     <p class="swipe-hint" aria-hidden="true">${t('swipe')} →</p>
@@ -36,9 +33,7 @@ export function offers() {
         .join('')}
     </div>
     <div class="cta"><button class="btn ghost" data-offer="decline" data-testid="decline"><span>${t('declineAll')} · <span class="nowrap">+8 ${t('sanity')}</span></span></button></div>
-  </main>`;
-  bindLang();
-  focusScreen();
+  </main>`, offers);
   app.querySelectorAll<HTMLButtonElement>('[data-offer]').forEach((b) =>
     b.addEventListener('click', () => {
       S.run = chooseOffer(S.run!, b.dataset.offer as OfferId | 'decline');

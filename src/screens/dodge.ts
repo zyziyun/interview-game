@@ -10,29 +10,28 @@ import {
   PLAYER_Y,
   type DodgeState,
   type RunState,
-} from '../engine';
-import { EMAILS } from '../content';
-import { INBOX_LINES, INBOX_HIT_LINE } from '../lines';
-import { makeRng } from '../rng';
-import { t, tl } from '../i18n';
+} from '../core/engine';
+import { EMAILS } from '../core/content';
+import { INBOX_LINES, INBOX_HIT_LINE } from '../core/lines';
+import { makeRng } from '../core/rng';
+import { t, tl } from '../core/messages';
 import { youSvg } from '../avatar';
 import { track } from '../analytics';
-import { app, esc, FAST, focusScreen } from '../ui/dom';
-import { clearTimers, later, loop } from '../ui/timers';
+import { app, esc, FAST } from '../ui/dom';
+import { later, loop } from '../ui/timers';
 import { deltaChips, meters } from '../ui/hud';
 import { S } from '../state';
+import { screen } from '../ui/screen';
+import { ICON, scoreLine } from '../ui/icons';
 import { bindNext, next, nextRow } from './round';
-import { bindLang } from '../ui/bind';
 
 export function dodge() {
-  clearTimers();
-  S.rerender = () => {};
   const spec = currentSpec(S.run!);
   if (spec.kind !== 'dodge') return;
   let d: DodgeState = createDodge(`${S.run!.seed}:dodge:${S.run!.round}`, spec.level + (S.run!.mode === 'endless' ? Math.floor(S.run!.round / 9) : 0), FAST);
-  app.innerHTML = `<main class="screen dodge" data-testid="dodge">
+  screen(`<main class="screen dodge" data-testid="dodge">
     ${meters(S.run)}
-    <div class="dodge-head"><span>📥 ${t('inbox')}</span><span class="dodge-time" id="dtime"></span><span class="dodge-score" id="dscore">💢 0 · ✅ 0</span></div>
+    <div class="dodge-head"><span>${ICON.inbox} ${t('inbox')}</span><span class="dodge-time" id="dtime"></span><span class="dodge-score" id="dscore">${scoreLine(0, 0)}</span></div>
     <section class="field" id="field" aria-label="${t('inboxHint')}">
       ${Array.from({ length: LANES }, (_, i) => `<div class="lane" style="left:${(i * 100) / LANES}%"></div>`).join('')}
       <div class="player" id="player">${youSvg(58)}</div>
@@ -40,12 +39,10 @@ export function dodge() {
       <div class="toast" id="toast" role="status"></div>
     </section>
     <div class="pad">
-      <button class="btn pad-btn" id="left" aria-label="${t('left')}" data-testid="left">◀</button>
-      <button class="btn pad-btn" id="right" aria-label="${t('right')}" data-testid="right">▶</button>
+      <button class="btn pad-btn" id="left" aria-label="${t('left')}" data-testid="left">${ICON.left}</button>
+      <button class="btn pad-btn" id="right" aria-label="${t('right')}" data-testid="right">${ICON.right}</button>
     </div>
-  </main>`;
-  app.querySelectorAll('.lang-btn').forEach((b) => ((b as HTMLButtonElement).disabled = true));
-  focusScreen();
+  </main>`, null);
   const field = app.querySelector<HTMLElement>('#field')!;
   const player = app.querySelector<HTMLElement>('#player')!;
   const dtime = app.querySelector<HTMLElement>('#dtime')!;
@@ -81,8 +78,8 @@ export function dodge() {
       if (!el) {
         el = document.createElement('div');
         el.className = `mail ${it.kind}`;
-        const ico = it.kind === 'bad' ? '✉️' : '⭐'; // fakes wear a star too; the clip gives them away
-        const clip = it.kind === 'fake' ? '<span class="clip" aria-hidden="true">📎 0 KB</span>' : '';
+        const ico = it.kind === 'bad' ? ICON.mail : ICON.star; // fakes wear a star too; the clip gives them away
+        const clip = it.kind === 'fake' ? '<span class="clip" aria-hidden="true">${ICON.clip} 0 KB</span>' : '';
         el.innerHTML = `<span class="mail-ico">${ico}</span><span>${esc(tl(EMAILS[it.email].text))}${clip}</span>`;
         el.style.left = `${it.lane * laneW + laneW / 2}%`;
         field.appendChild(el);
@@ -121,7 +118,7 @@ export function dodge() {
       void flash.offsetWidth;
       flash.className = 'flash good';
     }
-    dscore.textContent = `💢 ${d.hits} · ⭐ ${d.caught}`;
+    dscore.innerHTML = scoreLine(d.hits, d.caught);
     dtime.textContent = `${Math.max(0, Math.ceil((d.duration - d.t) / 1000))}s`;
     if (d.over) {
       const before = S.run!;
@@ -135,26 +132,22 @@ export function dodge() {
 }
 
 export function dodgeDone(before: RunState, hits: number, caught: number, fakes: number, lastHit: number) {
-  clearTimers();
-  S.rerender = () => dodgeDone(before, hits, caught, fakes, lastHit);
   const h = S.run!.history[S.run!.history.length - 1];
   const hud = meters({ ...S.run!, round: before.round });
   const band = hits === 0 ? 'clean' : hits <= 2 ? 'some' : 'bad';
   const line = makeRng(`${S.run!.seed}:inboxline:${before.round}`).pick(INBOX_LINES[band]);
   const hitLine = lastHit >= 0 ? tl(INBOX_HIT_LINE).replace('{e}', tl(EMAILS[lastHit].text)) : '';
-  app.innerHTML = `<main class="screen reaction" data-testid="dodge-done">
+  screen(`<main class="screen reaction" data-testid="dodge-done">
     ${hud}
     <section class="call">
       <div class="tile" data-slot="inbox">${youSvg(84, hits > 2)}<span class="nametag">Emily · ${t('inbox')}</span></div>
       <p class="bubble reply">${esc(tl(line))}</p>
       ${hitLine ? `<p class="you-said">${esc(hitLine)}</p>` : ''}
-      <p class="you-said">💢 ${hits}${fakes ? ` · ${t('fake')} ${fakes}` : ''} · ⭐ ${caught}</p>
+      <p class="you-said">${scoreLine(hits, caught, fakes ? ` · ${t('fake')} ${fakes}` : '')}</p>
       ${deltaChips(h.dv, h.ds)}
     </section>
     ${nextRow()}
-  </main>`;
-  bindLang();
-  focusScreen();
+  </main>`, () => dodgeDone(before, hits, caught, fakes, lastHit));
   bindNext();
   later(next, FAST ? 400 : 5000);
 }

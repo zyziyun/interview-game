@@ -1,6 +1,6 @@
 // AdSense, off until the owner fills both IDs in config.ts.
 import { CONFIG, isSet } from '../config';
-import { t } from '../i18n';
+import { t } from '../core/messages';
 import { app, esc } from './dom';
 
 const adsOn = () => isSet(CONFIG.adsenseClient) && isSet(CONFIG.adsenseSlot);

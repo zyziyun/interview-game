@@ -4,25 +4,24 @@ import {
   roundsSurvived,
   endingOf,
   bestMoment,
-} from '../engine';
-import { dailyNumber } from '../rng';
-import { t, tl } from '../i18n';
-import { recordDaily, recordEnding, recordEndless, saveProgress } from '../progress';
+} from '../core/engine';
+import { dailyNumber } from '../core/rng';
+import { t, tl } from '../core/messages';
+import { recordDaily, recordEnding, recordEndless } from '../core/progress';
+import { saveProgress } from '../ui/storage';
 import { drawCard, cardBlob, loadRachel } from '../card';
 import { track } from '../analytics';
-import { app, colon, esc, focusScreen, params } from '../ui/dom';
-import { clearTimers, clock } from '../ui/timers';
+import { app, colon, esc, params } from '../ui/dom';
+import { clock } from '../ui/timers';
 import { footerLinks, langToggle } from '../ui/hud';
 import { shareText, shareUrl, whyLine } from '../ui/share';
 import { adSlot, fillAd } from '../ui/ads';
 import { S } from '../state';
+import { screen } from '../ui/screen';
 import { home } from './home';
 import { start } from './round';
-import { bindFooter, bindLang } from '../ui/bind';
 
 export function result(replay: boolean) {
-  clearTimers();
-  S.rerender = () => result(true);
   if (!replay) {
     if (S.run!.mode === 'daily') S.progress = recordDaily(S.progress, S.run!.day!, S.run!, clock.ms);
     else S.progress = recordEndless(S.progress, roundsSurvived(S.run!));
@@ -38,7 +37,7 @@ export function result(replay: boolean) {
       ? `${t('daily_n')} #${dailyNumber(S.run!.day!)}`
       : `${t('endlessLabel')} · ${tl(ending.title)}`;
   const stampText = S.run!.mode === 'endless' ? `${roundsSurvived(S.run!)} ${t('roundsBig')}` : tl(ending.title);
-  app.innerHTML = `<main class="screen result" data-testid="result" data-ending="${ending.id}">
+  screen(`<main class="screen result" data-testid="result" data-ending="${ending.id}">
     <div class="topbar"><span class="brand"><span class="nine">9</span>${t('title')}</span>${langToggle()}</div>
     <p class="result-head">${esc(head)}</p>
     <h1 class="stamp ${ending.tone}" data-testid="ending-title">${esc(stampText)}</h1>
@@ -63,10 +62,7 @@ export function result(replay: boolean) {
     ${adSlot()}
     <footer class="foot">${footerLinks()}<p>${t('fiction')}</p></footer>
     <canvas id="card" hidden></canvas>
-  </main>`;
-  bindLang();
-  focusScreen();
-  bindFooter();
+  </main>`, () => result(true));
   fillAd();
   const canvas = app.querySelector<HTMLCanvasElement>('#card')!;
   const img = app.querySelector<HTMLImageElement>('#cardimg')!;

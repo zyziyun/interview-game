@@ -9,23 +9,26 @@ import {
   totalRounds,
   calibrationHint,
   type RunState,
-} from '../engine';
-import { SLOT_INVITES, SLOT_TITLES, TIMEOUT_REACTIONS } from '../content';
-import { HINTS } from '../lines';
-import { makeRng } from '../rng';
-import { roundLabel, t, tl } from '../i18n';
+} from '../core/engine';
+import { SLOT_INVITES, SLOT_TITLES, TIMEOUT_REACTIONS } from '../core/content';
+import { HINTS } from '../core/lines';
+import { makeRng } from '../core/rng';
+import { answerOrder } from '../core/order';
+import { roundLabel, t, tl } from '../core/messages';
 import { rachelSvg, type Mood } from '../avatar';
 import { track } from '../analytics';
-import { app, colon, esc, FAST, focusScreen, params } from '../ui/dom';
-import { cancelLater, clearTimers, clock, later, loop, stopLoop } from '../ui/timers';
+import { app, colon, esc, FAST, params } from '../ui/dom';
+import { cancelLater, clock, later, loop, stopLoop } from '../ui/timers';
 import { deltaChips, meters } from '../ui/hud';
 import { S } from '../state';
-import { isNewQuestion } from '../engine';
+import { screen } from '../ui/screen';
+import { ICON } from '../ui/icons';
+import { isNewQuestion } from '../core/engine';
 import { home } from './home';
 import { dodge } from './dodge';
 import { offers } from './offers';
 import { result } from './result';
-import { bindLang, today } from '../ui/bind';
+import { today } from '../ui/bind';
 
 export function start(mode: 'daily' | 'endless') {
   const day = today();
@@ -44,39 +47,34 @@ export function next() {
 }
 
 export function roundIntro() {
-  clearTimers();
-  S.rerender = roundIntro;
   const spec = currentSpec(S.run!);
   const title = spec.kind === 'dodge' ? t('inbox') : tl(SLOT_TITLES[questionById(spec.qid).slot]);
   const slot = spec.kind === 'question' ? questionById(spec.qid).slot : null;
   const sub = spec.kind === 'dodge' ? t('inboxRound') : `${t('invitedBy')}${colon()}${tl(SLOT_INVITES[slot!])}`;
   const hint = slot === 'final' ? tl(HINTS[calibrationHint(S.run!.vibes, S.run!.sanity)]) : '';
-  app.innerHTML = `<main class="screen intro" data-testid="intro">
+  screen(`<main class="screen intro" data-testid="intro">
     ${meters(S.run)}
     <section class="intro-card" aria-live="polite">
       <p class="intro-round">${esc(roundLabel(S.run!.round, totalRounds(S.run!)))}</p>
       <p class="intro-sub">${esc(sub)}</p>
-      <h2>${spec.kind === 'dodge' ? '📥 ' : 'Rachel · '}${esc(title)}</h2>
+      <h2>${spec.kind === 'dodge' ? `${ICON.inbox} ` : 'Rachel · '}${esc(title)}</h2>
       ${hint ? `<p class="intro-hint rachel-hint" data-testid="hint">Rachel${colon()}${esc(hint)}</p>` : ''}
       ${spec.kind === 'dodge' ? `<p class="intro-hint">${t('inboxHint')}</p>` : `<p class="joining"><span></span><span></span><span></span> ${t('joining')}</p>`}
     </section>
     <div class="cta"><button class="btn primary" id="go" data-testid="go">${t('tapToContinue')}</button></div>
-  </main>`;
-  bindLang();
-  focusScreen();
+  </main>`, roundIntro);
   const go = () => (spec.kind === 'dodge' ? dodge() : question());
   app.querySelector('#go')!.addEventListener('click', go);
   later(go, FAST ? 300 : spec.kind === 'dodge' ? 2600 : hint ? 4000 : 1500);
 }
 
 export function question() {
-  clearTimers();
-  S.rerender = () => {}; // language switch is disabled mid-question to keep the timer honest
   const spec = currentSpec(S.run!);
   if (spec.kind !== 'question') return;
   const q = questionById(spec.qid);
   const limit = questionTime(S.run!);
-  app.innerHTML = `<main class="screen question" data-testid="question" data-qid="${q.id}">
+  const order = answerOrder(S.run!.seed, S.run!.round, q.opts.length);
+  screen(`<main class="screen question" data-testid="question" data-qid="${q.id}">
     ${meters(S.run)}
     <section class="call">
       <div class="tile" data-slot="${q.slot}">
@@ -88,11 +86,9 @@ export function question() {
     </section>
     <div class="timer" role="timer" aria-label="timer"><i id="tbar"></i></div>
     <div class="answers">
-      ${q.opts.map((op, i) => `<button class="btn answer" data-i="${i}" data-testid="answer"><kbd class="key" aria-hidden="true">${i + 1}</kbd><span>${esc(tl(op.a))}</span></button>`).join('')}
+      ${order.map((i, pos) => `<button class="btn answer" data-i="${i}" data-testid="answer"><kbd class="key" aria-hidden="true">${pos + 1}</kbd><span>${esc(tl(q.opts[i].a))}</span></button>`).join('')}
     </div>
-  </main>`;
-  app.querySelectorAll('.lang-btn').forEach((b) => ((b as HTMLButtonElement).disabled = true));
-  focusScreen();
+  </main>`, null);
   const bar = app.querySelector<HTMLElement>('#tbar')!;
   let elapsed = 0;
   let doneQ = false;
@@ -108,7 +104,7 @@ export function question() {
   app.querySelectorAll<HTMLButtonElement>('.answer').forEach((b) => b.addEventListener('click', () => pick(Number(b.dataset.i))));
   window.onkeydown = (e) => {
     const n = Number(e.key);
-    if (n >= 1 && n <= q.opts.length) pick(n - 1);
+    if (n >= 1 && n <= order.length) pick(order[n - 1]);
   };
   loop((dt) => {
     elapsed += dt;
@@ -124,26 +120,22 @@ export function question() {
 }
 
 export function reaction(before: RunState, qid: string, choice: number) {
-  clearTimers();
-  S.rerender = () => reaction(before, qid, choice);
   const q = questionById(qid);
   const h = S.run!.history[S.run!.history.length - 1];
   const said = choice >= 0 ? tl(q.opts[choice].a) : `${t('timeout')} ${t('rachelHeard')} ${tl(q.opts[corporateIndex(q)].a)}`;
   const reply = choice >= 0 ? tl(q.opts[choice].r) : tl(makeRng(`${S.run!.seed}:to:${S.run!.round}`).pick(TIMEOUT_REACTIONS));
   const mood: Mood = h.dv >= 8 ? 'pleased' : h.dv < 0 ? 'unimpressed' : 'neutral';
   const hud = meters({ ...S.run!, round: before.round });
-  app.innerHTML = `<main class="screen reaction" data-testid="reaction">
+  screen(`<main class="screen reaction" data-testid="reaction">
     ${hud}
     <section class="call">
-      <div class="tile" data-slot="${q.slot}">${rachelSvg(mood, 84)}<span class="nametag">Rachel · ${esc(tl(SLOT_TITLES[q.slot]))}</span></div>
+      <div class="tile" data-slot="${q.slot}" data-mood="${mood}">${rachelSvg(mood, 84)}<span class="nametag">Rachel · ${esc(tl(SLOT_TITLES[q.slot]))}</span></div>
       <p class="you-said"><b>${t('youSaid')}</b>${colon()}${esc(said)}</p>
       <p class="bubble reply" aria-live="polite">${esc(reply)}</p>
       ${deltaChips(h.dv, h.ds, choice >= 0 && h.dv !== q.opts[choice].v)}
     </section>
     ${nextRow()}
-  </main>`;
-  bindLang();
-  focusScreen();
+  </main>`, () => reaction(before, qid, choice));
   bindNext();
   window.onkeydown = (e) => {
     if (e.key === 'Enter' || e.key === ' ') next();
