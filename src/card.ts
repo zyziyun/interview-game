@@ -9,15 +9,16 @@ import { rachelSvg } from './avatar';
 export const CARD_W = 1080;
 export const CARD_H = 1350;
 
+// Same "Poster" palette as the site: cream paper, black ink, red stamp.
 const C = {
-  paper: '#f5f1e8',
-  ink: '#1c2233',
-  navy: '#1f2d4d',
-  sage: '#8fae8b',
-  red: '#d4432c',
-  gold: '#e2b23c',
-  mute: '#5c6170',
-  line: '#e2dccd',
+  paper: '#f4ecd8',
+  card: '#fffaf0',
+  ink: '#111111',
+  blue: '#2a55c9',
+  green: '#2f8a43',
+  red: '#d63a1e',
+  gold: '#f2b705',
+  mute: '#3d3a33',
 };
 
 const FONT = '-apple-system, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Segoe UI", Roboto, sans-serif';
@@ -55,25 +56,26 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string
   return lines;
 }
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
+/** A black-outlined box with a hard offset shadow, the card's one shape. */
+function box(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, fill: string, shadow = 10) {
+  ctx.fillStyle = C.ink;
+  ctx.fillRect(x + shadow, y + shadow, w, h);
+  ctx.fillStyle = fill;
+  ctx.fillRect(x, y, w, h);
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = C.ink;
+  ctx.strokeRect(x + 3, y + 3, w - 6, h - 6);
 }
 
 function trailColors(run: RunState): string[] {
   return run.history
     .filter((h) => h.kind !== 'offer')
     .map((h) => {
-      if (h.kind === 'dodge') return (h.hits ?? 0) === 0 ? C.sage : (h.hits ?? 0) <= 2 ? C.gold : C.red;
+      if (h.kind === 'dodge') return (h.hits ?? 0) === 0 ? C.green : (h.hits ?? 0) <= 2 ? C.gold : C.red;
       if (h.choice === undefined || h.choice < 0) return C.ink;
       const opt = questionById(h.qid!).opts[h.choice];
-      if (opt.s > 0) return C.sage;
-      if (opt.v >= 10) return C.navy;
+      if (opt.s > 0) return C.green;
+      if (opt.v >= 10) return C.blue;
       return C.gold;
     });
 }
@@ -89,11 +91,13 @@ export function drawCard(canvas: HTMLCanvasElement, run: RunState, face?: HTMLIm
   ctx.fillStyle = C.paper;
   ctx.fillRect(0, 0, CARD_W, CARD_H);
 
-  // Header band
-  ctx.fillStyle = C.navy;
+  // Header band: red with a heavy black rule, like the site's top card.
+  ctx.fillStyle = C.red;
   ctx.fillRect(0, 0, CARD_W, 170);
+  ctx.fillStyle = C.ink;
+  ctx.fillRect(0, 170, CARD_W, 10);
   ctx.fillStyle = '#fff';
-  ctx.font = `800 58px ${FONT}`;
+  ctx.font = `900 60px ${FONT}`;
   ctx.textBaseline = 'middle';
   ctx.fillText(zh ? '第九轮面试' : 'ROUND NINE', P, 88);
   ctx.font = `600 34px ${FONT}`;
@@ -106,7 +110,7 @@ export function drawCard(canvas: HTMLCanvasElement, run: RunState, face?: HTMLIm
   ctx.textAlign = 'left';
 
   // Stamp
-  const stampColor = ending.tone === 'win' ? '#2f7d4f' : ending.tone === 'weird' ? C.navy : C.red;
+  const stampColor = ending.tone === 'win' ? C.green : ending.tone === 'weird' ? C.ink : C.red;
   ctx.save();
   ctx.translate(CARD_W / 2, 320);
   ctx.rotate(-0.06);
@@ -122,13 +126,13 @@ export function drawCard(canvas: HTMLCanvasElement, run: RunState, face?: HTMLIm
   }
   const bw = tw + 80;
   const bh = size + 70;
+  ctx.fillStyle = C.card;
+  ctx.fillRect(-bw / 2, -bh / 2, bw, bh);
   ctx.strokeStyle = stampColor;
-  ctx.lineWidth = 10;
-  roundRect(ctx, -bw / 2, -bh / 2, bw, bh, 18);
-  ctx.stroke();
-  ctx.lineWidth = 3;
-  roundRect(ctx, -bw / 2 + 14, -bh / 2 + 14, bw - 28, bh - 28, 10);
-  ctx.stroke();
+  ctx.lineWidth = 12;
+  ctx.strokeRect(-bw / 2, -bh / 2, bw, bh);
+  ctx.lineWidth = 4;
+  ctx.strokeRect(-bw / 2 + 16, -bh / 2 + 16, bw - 32, bh - 32);
   ctx.fillStyle = stampColor;
   ctx.textAlign = 'center';
   ctx.fillText(title, 0, 4);
@@ -137,8 +141,8 @@ export function drawCard(canvas: HTMLCanvasElement, run: RunState, face?: HTMLIm
 
   // Body
   ctx.fillStyle = C.ink;
-  ctx.font = `500 40px ${FONT}`;
-  let y = 470;
+  ctx.font = `700 40px ${FONT}`;
+  let y = 480;
   for (const line of wrap(ctx, tl(ending.body), CARD_W - 2 * P).slice(0, 3)) {
     ctx.fillText(line, P, y);
     y += 56;
@@ -162,9 +166,7 @@ export function drawCard(canvas: HTMLCanvasElement, run: RunState, face?: HTMLIm
     const quoteLines = wrap(ctx, quoted, maxW).slice(0, 3);
     const textH = 30 + saidLines.length * 44 + 8 + quoteLines.length * 52;
     const boxH = Math.max(AV + 40, textH + 30);
-    ctx.fillStyle = '#fffdf8';
-    roundRect(ctx, P - 20, top - 10, CARD_W - 2 * P + 40, boxH, 24);
-    ctx.fill();
+    box(ctx, P - 20, top - 10, CARD_W - 2 * P + 30, boxH, C.card);
     if (face && face.naturalWidth) ctx.drawImage(face, P, top - 10 + (boxH - AV) / 2, AV, AV);
     let ty = top - 10 + (boxH - textH) / 2 + 24;
     ctx.font = `600 32px ${FONT}`;
@@ -175,7 +177,7 @@ export function drawCard(canvas: HTMLCanvasElement, run: RunState, face?: HTMLIm
     }
     ty += 8;
     ctx.font = `800 40px ${FONT}`;
-    ctx.fillStyle = C.navy;
+    ctx.fillStyle = C.ink;
     for (const line of quoteLines) {
       ctx.fillText(line, textX, ty);
       ty += 52;
@@ -186,23 +188,25 @@ export function drawCard(canvas: HTMLCanvasElement, run: RunState, face?: HTMLIm
   // Meters
   y = Math.max(y, 760);
   const meter = (name: string, val: number, color: string, yy: number) => {
-    ctx.fillStyle = C.mute;
-    ctx.font = `600 30px ${FONT}`;
+    ctx.fillStyle = C.ink;
+    ctx.font = `800 30px ${FONT}`;
     ctx.fillText(name, P, yy);
     ctx.textAlign = 'right';
     ctx.fillStyle = C.ink;
     ctx.font = `800 34px ${FONT}`;
     ctx.fillText(String(val), CARD_W - P, yy);
     ctx.textAlign = 'left';
-    ctx.fillStyle = C.line;
-    roundRect(ctx, P, yy + 26, CARD_W - 2 * P, 20, 10);
-    ctx.fill();
+    const bw = CARD_W - 2 * P;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(P, yy + 24, bw, 26);
     ctx.fillStyle = color;
-    roundRect(ctx, P, yy + 26, Math.max(20, ((CARD_W - 2 * P) * val) / 100), 20, 10);
-    ctx.fill();
+    ctx.fillRect(P, yy + 24, (bw * val) / 100, 26);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = C.ink;
+    ctx.strokeRect(P, yy + 24, bw, 26);
   };
-  meter(t('vibes'), run.vibes, C.navy, y);
-  meter(t('sanity'), run.sanity, C.sage, y + 82);
+  meter(t('vibes'), run.vibes, C.gold, y);
+  meter(t('sanity'), run.sanity, C.green, y + 82);
   y += 180;
 
   // Round trail, one square per round, with a legend so strangers can read it
@@ -213,20 +217,23 @@ export function drawCard(canvas: HTMLCanvasElement, run: RunState, face?: HTMLIm
   colors.forEach((c, i) => {
     const row = Math.floor(i / perRow);
     const col = i % perRow;
+    const x = P + col * (sq + gap);
+    const yy = y + row * (sq + gap);
     ctx.fillStyle = c;
-    roundRect(ctx, P + col * (sq + gap), y + row * (sq + gap), sq, sq, 10);
-    ctx.fill();
+    ctx.fillRect(x, yy, sq, sq);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = C.ink;
+    ctx.strokeRect(x + 1.5, yy + 1.5, sq - 3, sq - 3);
   });
   y += Math.ceil(colors.length / perRow) * (sq + gap) + 18;
   ctx.fillStyle = C.mute;
-  ctx.font = `500 24px ${FONT}`;
+  ctx.font = `600 26px ${FONT}`;
   ctx.fillText(t('legend'), P, y);
 
   // Footer
-  ctx.fillStyle = C.line;
-  ctx.fillRect(P, CARD_H - 150, CARD_W - 2 * P, 3);
   ctx.fillStyle = C.ink;
-  ctx.font = `700 38px ${FONT}`;
+  ctx.fillRect(P, CARD_H - 152, CARD_W - 2 * P, 6);
+  ctx.font = `900 40px ${FONT}`;
   ctx.fillText(t('cardCta'), P, CARD_H - 98);
   ctx.fillStyle = C.mute;
   ctx.font = `500 30px ${FONT}`;
