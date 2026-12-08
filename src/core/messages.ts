@@ -1,7 +1,12 @@
-export type Lang = 'en' | 'zh';
+export type Lang = 'en' | 'zh' | 'fr' | 'es';
+export const LANGS: readonly Lang[] = ['en', 'zh', 'fr', 'es'];
+/** Text in every language. en and zh are written in place; fr and es arrive from locale files, falling back to en. */
+export type L = { en: string; zh: string; fr?: string; es?: string };
 
-const UI = {
+export const UI = {
   title: { en: 'Round Nine', zh: '第九轮面试' },
+  docTitle: { en: 'Round Nine · the interview survival game', zh: '第九轮面试 · 面试求生小游戏' },
+  language: { en: 'Language', zh: '语言' },
   tagline: {
     en: 'Nine rounds. One Rachel. Survive the loop, then pick an offer.',
     zh: '九轮面试，全是 Rachel。撑到最后，挑一个 offer。',
@@ -17,6 +22,8 @@ const UI = {
   days: { en: 'days', zh: '天' },
   best: { en: 'Endless best', zh: '无尽最佳' },
   rounds: { en: 'rounds', zh: '轮' },
+  roundOf: { en: 'Round {n} of {total}', zh: '第 {n} 轮 / 共 {total} 轮' },
+  roundN: { en: 'Round {n}', zh: '第 {n} 轮' },
   how1: { en: 'Answer Rachel before the timer runs out.', zh: '倒计时结束前回答 Rachel。' },
   how2: { en: 'Selling out raises Vibes. Honesty keeps Sanity.', zh: '说场面话涨印象分，说真话保住理智。' },
   how3: { en: 'In the inbox, tap a lane to dodge emails.', zh: '收件箱回合，点哪条道就去哪条道，躲开邮件。' },
@@ -82,37 +89,24 @@ export type UIKey = keyof typeof UI;
 
 let lang: Lang = 'en';
 
-export function detectLang(): Lang {
-  try {
-    const saved = localStorage.getItem('rn.lang');
-    if (saved === 'en' || saved === 'zh') return saved;
-  } catch {
-    /* storage blocked */
-  }
-  return navigator.language?.toLowerCase().startsWith('zh') ? 'zh' : 'en';
-}
-
+/** The language every screen renders in. Shells decide it (URL, storage, device) and call setLang. */
 export function setLang(l: Lang) {
   lang = l;
-  document.documentElement.lang = l === 'zh' ? 'zh-CN' : 'en';
-  try {
-    localStorage.setItem('rn.lang', l);
-  } catch {
-    /* storage blocked */
-  }
 }
 
 export const getLang = () => lang;
 
 export function t(key: UIKey): string {
-  return UI[key][lang];
+  return tl(UI[key]);
 }
 
-export function tl(v: { en: string; zh: string }): string {
-  return v[lang];
+export function tl(v: L): string {
+  return v[lang] ?? v.en;
 }
 
 export function roundLabel(n: number, total: number | null): string {
-  if (lang === 'zh') return total ? `第 ${n} 轮 / 共 ${total} 轮` : `第 ${n} 轮`;
-  return total ? `Round ${n} of ${total}` : `Round ${n}`;
+  return total ? t('roundOf').replace('{n}', String(n)).replace('{total}', String(total)) : t('roundN').replace('{n}', String(n));
 }
+
+/** Fills {name} placeholders in a message. */
+export const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
