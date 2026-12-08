@@ -64,8 +64,9 @@ test('daily is the same run for everyone and records a streak', async ({ page })
 
 test('language toggle switches every screen to Chinese', async ({ page }, info) => {
   await page.goto('/?fast=1&day=2026-12-08&lang=en');
-  await page.getByRole('button', { name: '中文' }).click();
+  await page.getByTestId('lang').selectOption('zh');
   await expect(page.locator('h1')).toHaveText('第九轮面试');
+  await expect(page).toHaveURL(/\/zh\/\?/);
   await page.screenshot({ path: `test-results/shots/${info.project.name}-home-zh.png` });
   await page.getByTestId('daily').click();
   await page.getByTestId('question').waitFor();
@@ -74,6 +75,23 @@ test('language toggle switches every screen to Chinese', async ({ page }, info) 
   await playToEnd(page, 2);
   await expect(page.getByTestId('ending-title')).toContainText(/[一-鿿]/);
   await page.screenshot({ path: `test-results/shots/${info.project.name}-result-zh.png`, fullPage: true });
+});
+
+test('locale paths load fr and es, and the choice sticks', async ({ page }) => {
+  const english = await (async () => {
+    await page.goto('/?day=2026-12-08&lang=en');
+    return page.getByTestId('daily').innerText();
+  })();
+  for (const l of ['fr', 'es'] as const) {
+    await page.goto(`/${l}/?day=2026-12-08`);
+    await expect(page.locator('html')).toHaveAttribute('lang', l);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`/${l}/$`));
+    await expect(page.getByTestId('daily')).not.toHaveText(english);
+  }
+  await page.getByTestId('lang').selectOption('fr');
+  await page.goto('/?day=2026-12-08');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  await expect(page.getByTestId('lang')).toHaveValue('fr');
 });
 
 test('timer running out counts as a yes', async ({ page }) => {

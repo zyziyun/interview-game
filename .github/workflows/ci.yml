@@ -38,3 +38,7 @@ jobs:
         run: npx tsx scripts/live-check.ts
       - name: Content is fresh
         run: npx tsx scripts/content-check.ts
+      - name: Full play-through against production
+        run: |
+          npx playwright install --with-deps webkit
+          npm run e2e:live
