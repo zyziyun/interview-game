@@ -1,3 +1,4 @@
+// Character art. Skin, hair and suit colors are illustration, not UI, so they stay out of core/tokens.ts.
 // Rachel and you, drawn in SVG. Navy blazer and sage tee, same as the skits.
 export type Mood = 'neutral' | 'pleased' | 'unimpressed' | 'talking';
 

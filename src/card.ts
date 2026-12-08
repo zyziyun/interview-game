@@ -1,24 +1,27 @@
 // Draws the 1080x1350 share card. 4:5 works on X and in a 小红书 3:4 frame.
-import type { RunState } from './engine';
-import { bestMoment, endingOf, questionById, roundsSurvived } from './engine';
-import { t, tl, getLang } from './i18n';
-import { dailyNumber } from './rng';
+import type { RunState } from './core/engine';
+import { bestMoment, endingOf, questionById, roundsSurvived } from './core/engine';
+import { t, tl, getLang } from './core/messages';
+import { dailyNumber } from './core/rng';
 import { CONFIG } from './config';
 import { rachelSvg } from './avatar';
+import { COLORS } from './core/tokens';
+import { colon } from './ui/dom';
 
 export const CARD_W = 1080;
 export const CARD_H = 1350;
 
-// Same "Poster" palette as the site: cream paper, black ink, red stamp.
+// Same Radix tokens as the site, so the card and the page always match.
 const C = {
-  paper: '#f4ecd8',
-  card: '#fffaf0',
-  ink: '#111111',
-  blue: '#2a55c9',
-  green: '#2f8a43',
-  red: '#d63a1e',
-  gold: '#f2b705',
-  mute: '#3d3a33',
+  paper: COLORS.paper,
+  card: COLORS.card,
+  ink: COLORS.ink,
+  blue: COLORS.data,
+  green: COLORS.good,
+  red: COLORS.brand,
+  gold: COLORS.warn,
+  mute: COLORS.mute,
+  onSolid: COLORS.onSolid,
 };
 
 const FONT = '-apple-system, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Segoe UI", Roboto, sans-serif';
@@ -96,7 +99,7 @@ export function drawCard(canvas: HTMLCanvasElement, run: RunState, face?: HTMLIm
   ctx.fillRect(0, 0, CARD_W, 170);
   ctx.fillStyle = C.ink;
   ctx.fillRect(0, 170, CARD_W, 10);
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = C.onSolid;
   ctx.font = `900 60px ${FONT}`;
   ctx.textBaseline = 'middle';
   ctx.fillText(zh ? '第九轮面试' : 'ROUND NINE', P, 88);
@@ -158,7 +161,7 @@ export function drawCard(canvas: HTMLCanvasElement, run: RunState, face?: HTMLIm
     const maxW = CARD_W - P - textX;
     const top = y;
     ctx.font = `600 32px ${FONT}`;
-    const saidLines = wrap(ctx, `${t('iSaid')}${zh ? '：' : ': '}${tl(q.opts[best.choice].a)}`, maxW).slice(0, 2);
+    const saidLines = wrap(ctx, `${t('iSaid')}${colon()}${tl(q.opts[best.choice].a)}`, maxW).slice(0, 2);
     ctx.font = `800 40px ${FONT}`;
     const reply = tl(q.opts[best.choice].r);
     // Never nest the same quote marks: inner quotes stay, the outer pair switches.
@@ -197,7 +200,7 @@ export function drawCard(canvas: HTMLCanvasElement, run: RunState, face?: HTMLIm
     ctx.fillText(String(val), CARD_W - P, yy);
     ctx.textAlign = 'left';
     const bw = CARD_W - 2 * P;
-    ctx.fillStyle = '#fff';
+    ctx.fillStyle = C.onSolid;
     ctx.fillRect(P, yy + 24, bw, 26);
     ctx.fillStyle = color;
     ctx.fillRect(P, yy + 24, (bw * val) / 100, 26);

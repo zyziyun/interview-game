@@ -2,35 +2,17 @@
    Mobile first: body 18px, tap targets 56px or more. From 1024px the screens go wide, up to 1180px. */
 
 :root {
-  --paper: #f4ecd8;
-  --card: #fffaf0;
-  --ink: #111111;
-  --mute: #3d3a33;
-  --red: #d63a1e;
-  --red-d: #b02c14;
-  --gold: #f2b705;
-  --gold-soft: #ffe9a8;
-  --green: #2f8a43;
-  --green-soft: #dcefd9;
-  --red-soft: #fadbd3;
-  --line: #111111;
-  --rule: 3px solid var(--line);
-  --shadow: 5px 5px 0 var(--ink);
-  --shadow-s: 3px 3px 0 var(--ink);
+  --rule: 3px solid var(--c-ink);
+  --shadow: 5px 5px 0 var(--c-ink);
+  --shadow-s: 3px 3px 0 var(--c-ink);
   --radius: 4px;
   --wide: 1180px;
   /* Type scale. Display sizes, 40px and up, stay explicit per component. */
-  --fs-xs: 15px;
-  --fs-s: 17px;
-  --fs-body: 18px;
-  --fs-m: 20px;
-  --fs-l: 24px;
-  --fs-xl: 32px;
   font-family: -apple-system, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', 'Segoe UI', Roboto, sans-serif;
   font-size: var(--fs-body);
   line-height: 1.45;
-  color: var(--ink);
-  background: var(--paper);
+  color: var(--c-ink);
+  background: var(--c-paper);
   -webkit-text-size-adjust: 100%;
 }
 
@@ -42,10 +24,7 @@ html,
 body {
   margin: 0;
   min-height: 100%;
-  background: var(--paper);
-}
-
-body {
+  background: var(--c-paper);
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -115,30 +94,30 @@ main:focus {
 }
 .btn:active {
   transform: translate(4px, 4px);
-  box-shadow: 1px 1px 0 var(--ink);
+  box-shadow: 1px 1px 0 var(--c-ink);
 }
 .btn:focus-visible,
-.lang-btn:focus-visible,
+.lang select:focus-visible,
 a:focus-visible {
-  outline: 3px solid var(--gold);
+  outline: 3px solid var(--c-warn);
   outline-offset: 3px;
 }
 .btn.primary {
-  background: var(--red);
-  color: #fff;
+  background: var(--c-brand);
+  color: var(--c-on-solid);
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
 .btn.ghost {
-  background: var(--card);
-  color: var(--ink);
+  background: var(--c-card);
+  color: var(--c-ink);
 }
 @media (hover: hover) {
   .btn.primary:hover {
-    background: var(--red-d);
+    background: var(--c-brand-hover);
   }
   .btn.ghost:hover {
-    background: var(--gold-soft);
+    background: var(--c-warn-soft);
   }
 }
 .btn.small {
@@ -178,56 +157,69 @@ a:focus-visible {
   place-items: center;
   width: 38px;
   height: 38px;
-  background: var(--red);
-  color: #fff;
+  background: var(--c-brand);
+  color: var(--c-on-solid);
   font-weight: 900;
   font-size: var(--fs-l);
   border: var(--rule);
 }
 .lang {
+  position: relative;
   display: inline-flex;
   border: var(--rule);
-  background: var(--card);
+  background: var(--c-card);
+  box-shadow: var(--shadow-s);
 }
-.lang-btn {
+.lang select {
   appearance: none;
+  -webkit-appearance: none;
   border: 0;
+  border-radius: 0;
   background: transparent;
   font: inherit;
   font-size: var(--fs-s);
   font-weight: 850;
-  color: var(--ink);
-  min-width: 56px;
+  color: var(--c-ink);
+  min-width: 96px;
   min-height: 48px;
-  padding: 4px 12px;
+  padding: 4px 36px 4px 14px;
   cursor: pointer;
 }
-.lang-btn.on {
-  background: var(--ink);
-  color: #fff;
+/* A drawn caret, so the select looks the same on every platform. */
+.lang::after {
+  content: '';
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-right: 3px solid var(--c-ink);
+  border-bottom: 3px solid var(--c-ink);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
 }
 /* The language switch is locked mid-question and mid-inbox to keep the timer honest, so it steps out of the way. */
-.lang:has(.lang-btn:disabled) {
+.lang:has(select:disabled) {
   visibility: hidden;
 }
 
 /* Home */
 .challenge {
-  background: var(--gold-soft);
+  background: var(--c-warn-soft);
   border: var(--rule);
   box-shadow: var(--shadow-s);
   padding: 12px 14px;
   font-size: var(--fs-body);
 }
 .invite {
-  background: var(--card);
+  background: var(--c-card);
   border: var(--rule);
   box-shadow: var(--shadow);
   display: flex;
 }
 .invite-strip {
   width: 14px;
-  background: var(--red);
+  background: var(--c-brand);
   flex: none;
   border-right: var(--rule);
 }
@@ -254,7 +246,7 @@ a:focus-visible {
   border: var(--rule);
   border-radius: 50%;
   overflow: hidden;
-  background: #dfe5f1;
+  background: var(--c-avatar-bg);
   line-height: 0;
 }
 .invite-face svg {
@@ -273,7 +265,7 @@ a:focus-visible {
   padding: 10px 0 0;
   border-top: var(--rule);
   font-size: var(--fs-s);
-  color: var(--mute);
+  color: var(--c-mute);
   display: grid;
   gap: 4px;
 }
@@ -283,7 +275,7 @@ a:focus-visible {
   width: 9px;
   height: 9px;
   margin: 0 10px 2px 0;
-  background: var(--ink);
+  background: var(--c-ink);
 }
 .how {
   margin: 0;
@@ -312,13 +304,13 @@ a:focus-visible {
   bottom: 0;
   padding: 14px 0 max(4px, env(safe-area-inset-bottom));
   margin-bottom: -4px;
-  background: linear-gradient(to top, var(--paper) 82%, rgba(244, 236, 216, 0));
+  background: linear-gradient(to top, var(--c-paper) 82%, transparent);
   z-index: 3;
 }
 
 .foot {
   font-size: var(--fs-s);
-  color: var(--mute);
+  color: var(--c-mute);
   text-align: center;
   line-height: 1.5;
   padding-bottom: 8px;
@@ -327,7 +319,7 @@ a:focus-visible {
   margin: 6px 0 0;
 }
 .links a {
-  color: var(--ink);
+  color: var(--c-ink);
   font-weight: 700;
   display: inline-block;
   min-height: 48px;
@@ -369,8 +361,8 @@ a:focus-visible {
 .bar {
   position: relative;
   height: 18px;
-  background: #fff;
-  border: 2px solid var(--ink);
+  background: var(--c-surface);
+  border: 2px solid var(--c-ink);
 }
 .bar i {
   display: block;
@@ -378,13 +370,13 @@ a:focus-visible {
   transition: width 0.5s ease;
 }
 .bar i.v {
-  background: var(--gold);
+  background: var(--c-warn);
 }
 .bar i.s {
-  background: var(--green);
+  background: var(--c-good);
 }
 .bar i.s.low {
-  background: var(--red);
+  background: var(--c-brand);
 }
 .tick {
   position: absolute;
@@ -392,15 +384,15 @@ a:focus-visible {
   bottom: -5px;
   width: 3px;
   margin-left: -1.5px;
-  background: var(--ink);
+  background: var(--c-ink);
 }
 
 /* Round intro */
 .intro-card {
   margin: auto 0;
-  background: var(--card);
+  background: var(--c-card);
   border: var(--rule);
-  border-left: 14px solid var(--red);
+  border-left: 14px solid var(--c-brand);
   box-shadow: var(--shadow);
   padding: 24px 22px;
   animation: pop 0.25s ease-out;
@@ -408,14 +400,14 @@ a:focus-visible {
 .intro-round {
   margin: 0;
   font-weight: 900;
-  color: var(--red);
+  color: var(--c-brand);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   font-size: var(--fs-s);
 }
 .intro-sub {
   margin: 8px 0 6px;
-  color: var(--mute);
+  color: var(--c-mute);
   font-size: var(--fs-body);
 }
 .intro-card h2 {
@@ -433,7 +425,7 @@ a:focus-visible {
 }
 .joining {
   margin: 14px 0 0;
-  color: var(--mute);
+  color: var(--c-mute);
   font-size: var(--fs-s);
   display: flex;
   align-items: center;
@@ -442,7 +434,7 @@ a:focus-visible {
 .joining span {
   width: 8px;
   height: 8px;
-  background: var(--ink);
+  background: var(--c-ink);
   animation: blink 1s infinite;
 }
 .joining span:nth-child(2) {
@@ -458,7 +450,7 @@ a:focus-visible {
   gap: 14px;
 }
 .tile {
-  background: var(--red);
+  background: var(--c-brand);
   border: var(--rule);
   box-shadow: var(--shadow);
   height: 180px;
@@ -474,8 +466,8 @@ a:focus-visible {
   position: absolute;
   left: 10px;
   bottom: 10px;
-  background: var(--ink);
-  color: #fff;
+  background: var(--c-ink);
+  color: var(--c-on-solid);
   font-size: var(--fs-s);
   font-weight: 800;
   padding: 5px 10px;
@@ -486,7 +478,7 @@ a:focus-visible {
 }
 .bubble {
   margin: 0;
-  background: var(--card);
+  background: var(--c-card);
   border: var(--rule);
   box-shadow: var(--shadow);
   padding: 18px 20px;
@@ -496,15 +488,15 @@ a:focus-visible {
   animation: pop 0.2s ease-out;
 }
 .bubble.reply {
-  border-left: 14px solid var(--ink);
+  border-left: 14px solid var(--c-ink);
 }
 .you-said {
   margin: 0;
   font-size: var(--fs-body);
-  color: var(--mute);
+  color: var(--c-mute);
 }
 .you-said b {
-  color: var(--ink);
+  color: var(--c-ink);
 }
 .chips {
   display: flex;
@@ -515,26 +507,26 @@ a:focus-visible {
   font-size: var(--fs-s);
   font-weight: 850;
   padding: 6px 12px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--c-ink);
   animation: rise 0.4s ease-out;
 }
 .chip.up {
-  background: var(--green-soft);
-  color: #1f5e2c;
+  background: var(--c-good-soft);
+  color: var(--c-good-text);
 }
 .chip.down {
-  background: var(--red-soft);
-  color: #8c2110;
+  background: var(--c-bad-soft);
+  color: var(--c-bad-text);
 }
 .chip.quick {
-  background: var(--gold-soft);
-  color: #5c4300;
+  background: var(--c-warn-soft);
+  color: var(--c-warn-text);
 }
 
 /* Timer: a bordered track so it never reads as a divider, red when time is short. */
 .timer {
   height: 22px;
-  background: #fff;
+  background: var(--c-surface);
   border: var(--rule);
   margin-top: auto;
   overflow: hidden;
@@ -542,11 +534,11 @@ a:focus-visible {
 .timer i {
   display: block;
   height: 100%;
-  background: var(--ink);
+  background: var(--c-ink);
   transform-origin: left center;
 }
 .timer i.hurry {
-  background: var(--red);
+  background: var(--c-brand);
 }
 
 .answers {
@@ -554,8 +546,8 @@ a:focus-visible {
   gap: 14px;
 }
 .btn.answer {
-  background: #fff;
-  color: var(--ink);
+  background: var(--c-surface);
+  color: var(--c-ink);
   justify-content: flex-start;
   text-align: left;
   font-size: var(--fs-m);
@@ -565,7 +557,7 @@ a:focus-visible {
 }
 @media (hover: hover) {
   .btn.answer:hover {
-    background: var(--gold-soft);
+    background: var(--c-warn-soft);
   }
 }
 .key {
@@ -574,11 +566,11 @@ a:focus-visible {
   place-items: center;
   width: 30px;
   height: 30px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--c-ink);
   font: inherit;
   font-size: var(--fs-s);
   font-weight: 900;
-  background: var(--paper);
+  background: var(--c-paper);
 }
 
 /* Inbox dodge */
@@ -592,13 +584,13 @@ a:focus-visible {
 }
 .dodge-time {
   font-variant-numeric: tabular-nums;
-  color: var(--red);
+  color: var(--c-brand);
 }
 .field {
   position: relative;
   flex: 1;
   min-height: 320px;
-  background: var(--card);
+  background: var(--c-card);
   border: var(--rule);
   box-shadow: var(--shadow);
   overflow: hidden;
@@ -610,7 +602,7 @@ a:focus-visible {
   top: 0;
   bottom: 0;
   width: 33.333%;
-  border-right: 2px dashed rgba(17, 17, 17, 0.25);
+  border-right: 2px dashed color-mix(in srgb, var(--c-ink) 25%, transparent);
 }
 .lane:last-of-type {
   border-right: 0;
@@ -625,10 +617,10 @@ a:focus-visible {
   position: absolute;
   transform: translate(-50%, -50%);
   width: 31%;
-  background: #fff;
-  border: 2px solid var(--ink);
+  background: var(--c-surface);
+  border: 2px solid var(--c-ink);
   padding: 8px 7px 6px;
-  font-size: var(--fs-xs);
+  font-size: var(--fs-s);
   font-weight: 750;
   line-height: 1.15;
   overflow-wrap: anywhere;
@@ -637,25 +629,48 @@ a:focus-visible {
   pointer-events: none;
 }
 .mail.good {
-  background: var(--gold-soft);
+  background: var(--c-warn-soft);
 }
 .mail.fake {
-  background: var(--gold-soft);
-  border: 2px dashed var(--red);
+  background: var(--c-warn-soft);
+  border: 2px dashed var(--c-brand);
 }
 .mail-ico {
   position: absolute;
-  top: -12px;
-  right: -8px;
-  font-size: var(--fs-s);
+  top: -13px;
+  right: -9px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  background: var(--c-card);
+  border: 2px solid var(--c-ink);
+  font-size: 16px;
   line-height: 1;
+}
+.mail.good .mail-ico,
+.mail.fake .mail-ico {
+  background: var(--c-warn);
+}
+.ico {
+  display: inline-block;
+  vertical-align: -0.14em;
+}
+.sc-hit {
+  color: var(--c-bad);
+}
+.sc-star .ico {
+  color: var(--c-warn-text);
+}
+.pad-btn .ico {
+  font-size: 30px;
 }
 .clip {
   display: block;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 800;
-  color: var(--red);
+  color: var(--c-brand);
   text-decoration: line-through;
 }
 .flash {
@@ -678,8 +693,8 @@ a:focus-visible {
   left: 50%;
   top: 40%;
   transform: translate(-50%, -50%);
-  background: var(--red);
-  color: #fff;
+  background: var(--c-brand);
+  color: var(--c-on-solid);
   border: var(--rule);
   font-weight: 900;
   font-size: var(--fs-l);
@@ -696,8 +711,8 @@ a:focus-visible {
   gap: 14px;
 }
 .pad-btn {
-  background: var(--ink);
-  color: #fff;
+  background: var(--c-ink);
+  color: var(--c-on-solid);
   font-size: var(--fs-xl);
   min-height: 72px;
 }
@@ -713,9 +728,9 @@ a:focus-visible {
   gap: 18px;
 }
 .offer {
-  background: var(--card);
+  background: var(--c-card);
   border: var(--rule);
-  border-top: 12px solid var(--ink);
+  border-top: 12px solid var(--c-ink);
   box-shadow: var(--shadow);
   padding: 16px 18px;
   display: grid;
@@ -736,7 +751,7 @@ a:focus-visible {
   margin: 0;
   font-size: var(--fs-s);
   font-weight: 800;
-  color: var(--mute);
+  color: var(--c-mute);
 }
 .risk {
   margin: 0;
@@ -745,14 +760,14 @@ a:focus-visible {
 }
 .risk-none,
 .risk-low {
-  color: #1f6b31;
+  color: var(--c-good);
 }
 .risk-medium {
-  color: #7a5600;
+  color: var(--c-warn-text);
 }
 .risk-high,
 .risk-rachel {
-  color: var(--red-d);
+  color: var(--c-brand-hover);
 }
 .offer .btn {
   margin-top: auto;
@@ -783,16 +798,16 @@ a:focus-visible {
   transform: rotate(-4deg);
   animation: stamp 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
   text-align: center;
-  background: var(--card);
+  background: var(--c-card);
 }
 .stamp.loss {
-  color: var(--red);
+  color: var(--c-brand);
 }
 .stamp.win {
-  color: var(--green);
+  color: var(--c-good);
 }
 .stamp.weird {
-  color: var(--ink);
+  color: var(--c-ink);
 }
 .card-preview {
   margin: 0 auto;
@@ -804,7 +819,7 @@ a:focus-visible {
   border: var(--rule);
   box-shadow: var(--shadow);
   display: block;
-  background: var(--card);
+  background: var(--c-card);
 }
 .share-grid {
   display: grid;
@@ -820,8 +835,8 @@ a:focus-visible {
 }
 .ad {
   padding: 14px;
-  background: var(--card);
-  border: 2px solid var(--ink);
+  background: var(--c-card);
+  border: 2px solid var(--c-ink);
   min-height: 90px;
   position: relative;
 }
@@ -829,25 +844,25 @@ a:focus-visible {
   position: absolute;
   top: 6px;
   left: 10px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--mute);
+  color: var(--c-mute);
 }
 
 /* Freshness */
 .invite-meta .fresh {
-  color: var(--red-d);
+  color: var(--c-brand-hover);
   font-weight: 850;
 }
 .new-tag {
   position: absolute;
   top: 10px;
   right: 10px;
-  background: var(--gold);
-  color: var(--ink);
-  border: 2px solid var(--ink);
-  font-size: var(--fs-xs);
+  background: var(--c-warn);
+  color: var(--c-ink);
+  border: 2px solid var(--c-ink);
+  font-size: var(--fs-s);
   font-weight: 900;
   text-transform: uppercase;
   padding: 2px 8px;
@@ -876,47 +891,30 @@ a:focus-visible {
   gap: 8px;
 }
 .shelf li {
-  font-size: var(--fs-xs);
+  font-size: var(--fs-s);
   font-weight: 850;
   text-transform: uppercase;
   padding: 4px 9px;
   border: 2px solid currentColor;
 }
 .shelf .got.win {
-  color: var(--green);
+  color: var(--c-good);
 }
 .shelf .got.loss {
-  color: var(--red-d);
+  color: var(--c-bad);
 }
 .shelf .got.weird {
-  color: var(--ink);
+  color: var(--c-ink);
 }
 .shelf .sealed {
-  color: rgba(17, 17, 17, 0.4);
+  color: var(--c-faint);
   border-style: dashed;
 }
 
 /* Round types get their own color, so the loop feels like it moves. */
-.tile[data-slot='recruiter'] {
-  background: var(--red);
-}
-.tile[data-slot='hm'] {
-  background: #2a55c9;
-}
-.tile[data-slot='coding'] {
-  background: #1f1f1f;
-}
-.tile[data-slot='culture'] {
-  background: #e0a400;
-}
-.tile[data-slot='calibration'] {
-  background: #7b4bc4;
-}
-.tile[data-slot='final'] {
-  background: var(--green);
-}
-.tile[data-slot='inbox'] {
-  background: #8fae8b;
+.tile[data-slot] {
+  background: var(--tile-bg);
+  color: var(--tile-fg, var(--c-on-solid));
 }
 
 /* Continue with a pause next to it */
@@ -941,7 +939,7 @@ a:focus-visible {
   margin: -6px 0 0;
   font-size: var(--fs-s);
   font-weight: 750;
-  color: var(--mute);
+  color: var(--c-mute);
 }
 @media (max-width: 1023px) {
   .offer-list {
@@ -974,9 +972,9 @@ a:focus-visible {
 }
 .result-quote {
   margin: 0;
-  background: var(--card);
+  background: var(--c-card);
   border: var(--rule);
-  border-left: 14px solid var(--ink);
+  border-left: 14px solid var(--c-ink);
   box-shadow: var(--shadow-s);
   padding: 12px 16px;
 }
@@ -985,7 +983,7 @@ a:focus-visible {
 }
 .result-quote .said {
   font-size: var(--fs-s);
-  color: var(--mute);
+  color: var(--c-mute);
 }
 .result-quote .rachel {
   margin-top: 4px;
@@ -995,7 +993,7 @@ a:focus-visible {
 .result-why {
   margin: 0;
   font-size: var(--fs-s);
-  color: var(--mute);
+  color: var(--c-mute);
   text-align: center;
 }
 .result .card-preview {
@@ -1004,9 +1002,38 @@ a:focus-visible {
 
 /* 中文 titles have no spaces to break on, so they get a size that fits on one line. */
 html[lang^='zh'] .invite h1 {
-  font-size: 42px;
+  font-size: clamp(30px, 9vw, 42px);
+  white-space: nowrap;
   letter-spacing: 0;
   line-height: 1.05;
+}
+
+/* Phones, question screen: the timer is running, so Rachel shrinks to a strip and all three answers stay on screen. */
+@media (max-width: 699px) {
+  .question .tile {
+    height: 76px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 12px;
+  }
+  .question .tile svg {
+    width: 56px;
+    height: 56px;
+  }
+  .question .nametag {
+    position: static;
+  }
+  .question .new-tag {
+    top: 50%;
+    transform: translateY(-50%) rotate(3deg);
+  }
+}
+
+/* 中文 has no capitals, and a capitalised name inside a 中文 stamp reads as shouting. */
+html[lang^='zh'] .stamp,
+html[lang^='zh'] .round-pill {
+  text-transform: none;
 }
 
 /* Tablets: a roomier single column. */
@@ -1052,14 +1079,33 @@ html[lang^='zh'] .invite h1 {
     height: 90px;
   }
   .bubble {
-    font-size: var(--fs-l);
-    padding: 14px 16px;
+    font-size: var(--fs-m);
+    padding: 12px 14px;
+  }
+  .hud,
+  .meters {
+    gap: 6px;
+  }
+  .answers {
+    gap: 10px;
+  }
+  .btn.answer {
+    min-height: 54px;
+    padding: 9px 14px;
+    font-size: var(--fs-body);
+  }
+  .key {
+    width: 26px;
+    height: 26px;
   }
 }
 
 /* Desktop and large tablets: use the width. */
 @media (min-width: 1024px) {
+  /* Desktop: nothing that carries content goes under 18px. */
   :root {
+    --fs-xs: 17px;
+    --fs-s: 18px;
     font-size: var(--fs-m);
   }
   #app {
@@ -1086,8 +1132,7 @@ html[lang^='zh'] .invite h1 {
     row-gap: 24px;
   }
   .home .topbar,
-  .home .challenge,
-  .home .foot {
+  .home .challenge {
     grid-column: 1 / -1;
   }
   .home .invite {
@@ -1116,6 +1161,7 @@ html[lang^='zh'] .invite h1 {
     align-self: start;
   }
   .home .foot {
+    grid-column: 1 / -1;
     grid-row: 8;
     align-self: end;
   }
@@ -1178,6 +1224,7 @@ html[lang^='zh'] .invite h1 {
   .reaction .call {
     grid-template-columns: 320px 1fr;
     align-items: stretch;
+    min-height: clamp(300px, 44vh, 520px);
   }
   .tile,
   .reaction .tile {
@@ -1194,7 +1241,7 @@ html[lang^='zh'] .invite h1 {
     bottom: 14px;
   }
   .bubble {
-    font-size: 40px;
+    font-size: clamp(40px, 3vw, 52px);
     padding: 28px 32px;
     display: flex;
     align-items: center;
@@ -1228,7 +1275,7 @@ html[lang^='zh'] .invite h1 {
   }
   .btn.answer {
     font-size: var(--fs-l);
-    min-height: 140px;
+    min-height: clamp(140px, 17vh, 200px);
     align-items: center;
     padding: 20px 22px;
   }
@@ -1242,8 +1289,7 @@ html[lang^='zh'] .invite h1 {
   .dodge-done .cta {
     justify-self: end;
   }
-  .screen.reaction .cta,
-  .screen.intro .cta {
+  .screen.reaction .cta {
     margin-top: 0;
     display: flex;
     justify-content: flex-end;
@@ -1275,6 +1321,9 @@ html[lang^='zh'] .invite h1 {
     font-size: var(--fs-m);
   }
   .screen.intro .cta {
+    display: flex;
+    justify-content: flex-end;
+    gap: 18px;
     max-width: 860px;
     width: 100%;
     margin: 0 auto;
@@ -1299,7 +1348,7 @@ html[lang^='zh'] .invite h1 {
     padding: 8px 10px;
   }
   .clip {
-    font-size: 13px;
+    font-size: var(--fs-xs);
   }
 
   /* Offers: three cards side by side, the whole screen centered. */
@@ -1393,12 +1442,32 @@ html[lang^='zh'] .invite h1 {
   .share-grid .btn.ghost {
     font-size: var(--fs-m);
   }
-  .result .foot {
-    grid-row: 7;
-  }
 }
 
 /* Motion */
+/* Rachel reacts: a small hop when she likes the answer, a slow head tilt when she does not. */
+.reaction .tile[data-mood='pleased'] svg {
+  animation: hop 0.5s ease-out;
+}
+.reaction .tile[data-mood='unimpressed'] svg {
+  animation: tilt 0.7s ease-in-out;
+}
+@keyframes hop {
+  40% {
+    transform: translateY(-14px);
+  }
+  70% {
+    transform: translateY(3px);
+  }
+}
+@keyframes tilt {
+  35% {
+    transform: rotate(-8deg);
+  }
+  70% {
+    transform: rotate(4deg);
+  }
+}
 @keyframes pop {
   from {
     transform: scale(0.96);
@@ -1433,13 +1502,13 @@ html[lang^='zh'] .invite h1 {
 @keyframes flashRed {
   from {
     opacity: 1;
-    background: rgba(214, 58, 30, 0.25);
+    background: color-mix(in srgb, var(--c-brand) 25%, transparent);
   }
 }
 @keyframes flashGold {
   from {
     opacity: 1;
-    background: rgba(242, 183, 5, 0.3);
+    background: color-mix(in srgb, var(--c-warn) 30%, transparent);
   }
 }
 @keyframes toast {
