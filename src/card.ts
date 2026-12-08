@@ -158,7 +158,7 @@ export function drawCard(canvas: HTMLCanvasElement, run: RunState, face?: HTMLIm
     ctx.font = `800 40px ${FONT}`;
     const reply = tl(q.opts[best.choice].r);
     // Never nest the same quote marks: inner quotes stay, the outer pair switches.
-    const quoted = zh ? (reply.includes('「') ? `『${reply}』` : `「${reply}」`) : `“${reply}”`;
+    const quoted = zh ? (reply.includes('「') ? `『${reply}』` : `「${reply}」`) : `“${reply.replace(/"([^"]*)"/g, '‘$1’')}”`;
     const quoteLines = wrap(ctx, quoted, maxW).slice(0, 3);
     const textH = 30 + saidLines.length * 44 + 8 + quoteLines.length * 52;
     const boxH = Math.max(AV + 40, textH + 30);

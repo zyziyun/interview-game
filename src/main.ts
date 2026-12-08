@@ -132,7 +132,8 @@ function meters(): string {
   </header>`;
 }
 
-const colon = () => (getLang() === 'zh' ? '：' : ':');
+/** Full-width colon with no space in 中文, colon plus space in English. */
+const colon = () => (getLang() === 'zh' ? '：' : ': ');
 
 // ---------- Home ----------
 
@@ -250,7 +251,7 @@ function roundIntro() {
   const spec = currentSpec(run!);
   const title = spec.kind === 'dodge' ? t('inbox') : tl(SLOT_TITLES[questionById(spec.qid).slot]);
   const slot = spec.kind === 'question' ? questionById(spec.qid).slot : null;
-  const sub = spec.kind === 'dodge' ? t('inboxRound') : `${t('invitedBy')}${colon()} ${tl(SLOT_INVITES[slot!])}`;
+  const sub = spec.kind === 'dodge' ? t('inboxRound') : `${t('invitedBy')}${colon()}${tl(SLOT_INVITES[slot!])}`;
   const hint = slot === 'final' ? tl(HINTS[calibrationHint(run!.vibes, run!.sanity)]) : '';
   app.innerHTML = `<main class="screen intro" data-testid="intro">
     ${meters()}
@@ -258,7 +259,7 @@ function roundIntro() {
       <p class="intro-round">${esc(roundLabel(run!.round, totalRounds(run!)))}</p>
       <p class="intro-sub">${esc(sub)}</p>
       <h2>${spec.kind === 'dodge' ? '📥 ' : 'Rachel · '}${esc(title)}</h2>
-      ${hint ? `<p class="intro-hint rachel-hint" data-testid="hint">Rachel${colon()} ${esc(hint)}</p>` : ''}
+      ${hint ? `<p class="intro-hint rachel-hint" data-testid="hint">Rachel${colon()}${esc(hint)}</p>` : ''}
       ${spec.kind === 'dodge' ? `<p class="intro-hint">${t('inboxHint')}</p>` : `<p class="joining"><span></span><span></span><span></span> ${t('joining')}</p>`}
     </section>
     <div class="cta"><button class="btn primary" id="go" data-testid="go">${t('tapToContinue')}</button></div>
@@ -346,7 +347,7 @@ function reaction(before: RunState, qid: string, choice: number) {
     ${hud}
     <section class="call">
       <div class="tile">${rachelSvg(mood, 84)}<span class="nametag">Rachel · ${esc(tl(SLOT_TITLES[q.slot]))}</span></div>
-      <p class="you-said"><b>${t('youSaid')}${colon()}</b> ${esc(said)}</p>
+      <p class="you-said"><b>${t('youSaid')}</b>${colon()}${esc(said)}</p>
       <p class="bubble reply" aria-live="polite">${esc(reply)}</p>
       ${deltaChips(h.dv, h.ds, choice >= 0 && h.dv !== q.opts[choice].v)}
     </section>
@@ -523,7 +524,7 @@ function offers() {
         })
         .join('')}
     </div>
-    <div class="cta"><button class="btn ghost" data-offer="decline" data-testid="decline">${t('declineAll')} · +8 ${t('sanity')}</button></div>
+    <div class="cta"><button class="btn ghost" data-offer="decline" data-testid="decline">${t('declineAll')} · <span class="nowrap">+8 ${t('sanity')}</span></button></div>
   </main>`;
   bindLang();
   focusScreen();
@@ -554,8 +555,8 @@ function shareText(): string {
   const ending = endingOf(run!)!;
   const head =
     run!.mode === 'daily'
-      ? `${t('title')} #${dailyNumber(run!.day!)}: ${tl(ending.title)}`
-      : `${t('title')} ${t('endlessLabel')}: ${roundsSurvived(run!)} ${t('rounds')}`;
+      ? `${t('title')} #${dailyNumber(run!.day!)}${colon()}${tl(ending.title)}`
+      : `${t('title')} ${t('endlessLabel')}${colon()}${roundsSurvived(run!)} ${t('rounds')}`;
   return `${head}\n${trail(run!)}\n${t('vibes')} ${run!.vibes} · ${t('sanity')} ${run!.sanity}`;
 }
 

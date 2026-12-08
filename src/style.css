@@ -877,3 +877,7 @@ main:focus {
   font-weight: 650;
   color: var(--mute);
 }
+
+.nowrap {
+  white-space: nowrap;
+}
