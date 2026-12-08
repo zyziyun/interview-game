@@ -23,9 +23,19 @@ npx tsx scripts/simulate.ts   # ending distribution per strategy
 
 Useful URL params for testing: `?fast=1` short inbox rounds and reactions, `?seed=abc` fixed seed, `?day=2026-12-08` pretend date, `?lang=zh`.
 
-## Owner settings
+## Owner settings: turning money and analytics on
 
-Everything you fill in lives in `src/config.ts`: site URL, PayPal tip link, AdSense IDs, links to the skit channels, and the Vercel Analytics switch. Placeholders stay hidden until filled.
+Everything lives in `src/config.ts`. Anything left as a placeholder stays hidden, so the live site never shows a broken link or an empty ad box.
+
+1. Tip link. Set `paypalUrl` to your PayPal.Me link. The "Tip the panel" link appears in the footer once it no longer contains `YOUR_HANDLE`.
+2. Ads. Set `adsenseClient` (ca-pub-...) and `adsenseSlot` from your AdSense account. The script then loads and one responsive ad renders on the result screen. Also:
+   - add `public/ads.txt` with the line AdSense gives you, for example `google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0`;
+   - in AdSense, turn on the Google consent message for EEA, UK and Switzerland visitors under Privacy and messaging.
+3. Analytics. In the Vercel dashboard open the round-nine-game project, Analytics, Enable. Then set `vercelAnalytics: true`. Events sent: start, answer, dodge, offer, end, share.
+4. Skit links. Fill `channels.x`, `channels.xiaohongshu`, `channels.youtube`. Empty ones are hidden.
+5. Deploy: `vercel --prod` from the repo root.
+
+If the domain ever changes, update `siteUrl` in `src/config.ts` plus the URLs in `index.html`, `public/robots.txt` and `public/sitemap.xml`. A unit test fails if they disagree.
 
 ## Content
 
