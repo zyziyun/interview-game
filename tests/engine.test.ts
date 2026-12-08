@@ -404,3 +404,35 @@ describe('round 2 fixes', () => {
     expect(robots).toContain(CONFIG.siteUrl);
   });
 });
+
+describe('round 2 recheck fixes', () => {
+  const toDodge = (mode: 'daily' | 'endless', seed: string) => {
+    let s = createRun(mode, seed);
+    while (currentSpec(s).kind !== 'dodge') s = answer(s, 0, 4000);
+    return s;
+  };
+
+  it('caps Vibes from catching real emails at 8 per inbox', () => {
+    const s = toDodge('daily', 'cap');
+    const after = finishDodge(s, 0, 10);
+    expect(after.vibes - s.vibes).toBeLessThanOrEqual(8);
+  });
+
+  it('ends endless when Vibes hit zero', () => {
+    const s = toDodge('endless', 'zero');
+    const done = finishDodge({ ...s, vibes: 0, sanity: 100 }, 0, 0);
+    expect(done.phase).toBe('done');
+    expect(done.ending).toBe('rejected_free');
+  });
+
+  it('never repeats a slot question back to back across a deck boundary', () => {
+    const key = (i: number) => new Date(Date.UTC(2026, 11, 8 + i)).toISOString().slice(0, 10);
+    for (let i = 0; i < 400; i++) {
+      for (let r = 1; r <= DAILY_ROUNDS; r++) {
+        const a = roundSpec({ mode: 'daily', seed: `daily:${key(i)}` }, r);
+        const b = roundSpec({ mode: 'daily', seed: `daily:${key(i + 1)}` }, r);
+        if (a.kind === 'question' && b.kind === 'question') expect(a.qid).not.toBe(b.qid);
+      }
+    }
+  });
+});

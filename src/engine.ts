@@ -53,7 +53,9 @@ export const TIMEOUT_S = -4;
 export const HIT_COST = 5;
 /** One inbox round can cost at most this much, so the questions carry the run. */
 export const INBOX_CAP = 15;
-export const CATCH_GAIN = 6;
+export const CATCH_GAIN = 4;
+/** Real emails caught in one inbox round add at most this much Vibes. */
+export const CATCH_CAP = 8;
 
 const DAILY_SLOTS: (Slot | 'dodge')[] = [
   'recruiter',
@@ -101,8 +103,16 @@ export function roundSpec(state: Pick<RunState, 'mode' | 'seed'>, round: number)
       // Real daily seeds walk a fixed shuffle per slot, so a streak player sees every question before a repeat.
       const n = dailyNumber(day) - 1;
       const cycle = Math.floor(n / pool.length);
-      const deck = makeRng(`slot:${slot}:${cycle}`).shuffle(pool);
-      return { kind: 'question', qid: deck[n % pool.length].id };
+      const deckFor = (c: number) => {
+        const d = makeRng(`slot:${slot}:${c}`).shuffle(pool);
+        // No back-to-back repeat across a deck boundary.
+        if (c > 0) {
+          const prev = makeRng(`slot:${slot}:${c - 1}`).shuffle(pool);
+          if (d[0].id === prev[prev.length - 1].id) [d[0], d[1]] = [d[1], d[0]];
+        }
+        return d;
+      };
+      return { kind: 'question', qid: deckFor(cycle)[n % pool.length].id };
     }
     return { kind: 'question', qid: makeRng(`${state.seed}:q:${round}`).pick(pool).id };
   }
@@ -136,6 +146,8 @@ function advance(state: RunState, entry: HistoryEntry): RunState {
     history: [...state.history, entry],
   };
   if (next.sanity <= 0) return { ...next, phase: 'done', ending: 'ghosted' };
+  // Endless can also be lost the other way: the panel stops liking you.
+  if (next.mode === 'endless' && next.vibes <= 0) return { ...next, phase: 'done', ending: 'rejected_free' };
   if (next.mode === 'daily' && next.round >= DAILY_ROUNDS) return { ...next, phase: 'offer' };
   return { ...next, round: next.round + 1 };
 }
@@ -177,7 +189,7 @@ export function finishDodge(state: RunState, hits: number, caught: number): RunS
     kind: 'dodge',
     hits,
     caught,
-    dv: caught * CATCH_GAIN,
+    dv: Math.min(CATCH_CAP, caught * CATCH_GAIN),
     ds: -Math.min(INBOX_CAP, hits * HIT_COST),
   });
 }
