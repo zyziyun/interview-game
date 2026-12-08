@@ -344,3 +344,63 @@ describe('progress and share text', () => {
     expect(dailyNumber('2027-01-01')).toBe(25);
   });
 });
+
+describe('round 2 fixes', () => {
+  it('inbox damage is capped per round', async () => {
+    const { INBOX_CAP } = await import('../src/engine');
+    let s = createRun('daily', 'cap');
+    s = answer(s, 0, 5000);
+    const before = s.sanity;
+    s = finishDodge(s, 9, 0);
+    expect(before - s.sanity).toBe(INBOX_CAP);
+  });
+
+  it('a real daily walks each slot pool before repeating', async () => {
+    const { SLOT_INVITES } = await import('../src/content');
+    expect(Object.keys(SLOT_INVITES)).toHaveLength(6);
+    const firstRound = (day: string) => (roundSpec({ mode: 'daily', seed: `daily:${day}` }, 1) as { qid: string }).qid;
+    const pool = QUESTIONS.filter((q) => q.slot === 'recruiter').length;
+    const days = Array.from({ length: pool }, (_, i) => {
+      const d = new Date(Date.UTC(2026, 11, 8 + i));
+      return d.toISOString().slice(0, 10);
+    });
+    expect(new Set(days.map(firstRound)).size).toBe(pool);
+  });
+
+  it('offer risk labels follow the twist chance', async () => {
+    const { offerRisk } = await import('../src/engine');
+    expect(offerRisk('startup')).toBe('high');
+    expect(offerRisk('bigco')).toBe('low');
+    expect(offerRisk('counter')).toBe('none');
+    expect(offerRisk('rachel')).toBe('rachel');
+  });
+
+  it('calibration hint reflects the meters', async () => {
+    const { calibrationHint } = await import('../src/engine');
+    expect(calibrationHint(20, 90)).toBe('honest');
+    expect(calibrationHint(90, 30)).toBe('eager');
+    expect(calibrationHint(60, 70)).toBe('fine');
+    expect(calibrationHint(60, 10)).toBe('fried');
+  });
+
+  it('challenge codes carry a checksum', () => {
+    expect(decodeChallenge('a')).toBeNull();
+    expect(decodeChallenge('0')).toBeNull();
+    const code = encodeChallenge({ ending: 'hired', vibes: 60, sanity: 60, mode: 'daily', num: 3 });
+    const bad = code.slice(0, -1) + (code.slice(-1) === 'a' ? 'b' : 'a');
+    expect(decodeChallenge(bad)).toBeNull();
+  });
+
+  it('every ending has a friend line for the share link', () => {
+    for (const e of Object.values(ENDINGS)) expect(e.friend.en && e.friend.zh).toBeTruthy();
+  });
+
+  it('share URLs in index.html match the configured site URL', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { CONFIG } = await import('../src/config');
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    for (const m of html.matchAll(/https:\/\/[a-z0-9.-]+\.vercel\.app/g)) expect(m[0]).toBe(CONFIG.siteUrl);
+    const robots = readFileSync(new URL('../public/robots.txt', import.meta.url), 'utf8');
+    expect(robots).toContain(CONFIG.siteUrl);
+  });
+});

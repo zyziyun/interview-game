@@ -94,7 +94,7 @@ test('endless mode keeps going past round nine and ends when sanity runs out', a
   await page.screenshot({ path: `test-results/shots/endless-question.png` }).catch(() => {});
   await playToEnd(page, -1); // silence counts as yes at double sanity cost, so this burns out
   await expect(page.getByTestId('result')).toHaveAttribute('data-ending', 'ghosted');
-  await expect(page.locator('.result-head')).toContainText('rounds survived');
+  await expect(page.getByTestId('ending-title')).toContainText('rounds');
 });
 
 test('inbox round renders falling emails and moves the player', async ({ page }, info) => {
@@ -125,13 +125,14 @@ test('challenge link shows what a friend got, and copy link works', async ({ pag
   const link = decodeURIComponent(href!.split('url=')[1]);
   const code = new URL(link).searchParams.get('c');
   expect(code).toBeTruthy();
-  const title = await page.getByTestId('ending-title').textContent();
   await page.goto(`/?c=${code}&lang=en`);
-  await expect(page.getByTestId('challenge')).toContainText(title!.trim(), { ignoreCase: true });
+  await expect(page.getByTestId('challenge')).toContainText('Your friend');
+  await expect(page.getByTestId('challenge')).toContainText('Your turn.');
   if (browserName === 'chromium') {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   }
-  await expect(page.getByTestId('ad-slot')).toHaveCount(0); // ad slot lives on the result screen only
+  await page.goto(`/?c=zz&lang=en`);
+  await expect(page.getByTestId('challenge')).toHaveCount(0); // junk codes are ignored
 });
 
 test('offer screen lists three offers and a decline option', async ({ page }, info) => {
@@ -144,8 +145,37 @@ test('offer screen lists three offers and a decline option', async ({ page }, in
     await page.waitForTimeout(200);
   }
   await expect(page.getByTestId('accept')).toHaveCount(3);
+  await expect(page.locator('.risk')).toHaveCount(3);
   await page.screenshot({ path: `test-results/shots/${info.project.name}-offers.png`, fullPage: true });
   await page.getByTestId('decline').click();
   await expect(page.getByTestId('result')).toHaveAttribute('data-ending', 'round_ten');
-  await expect(page.getByTestId('ad-slot')).toBeVisible();
+  await expect(page.getByTestId('ad-slot')).toHaveCount(0); // hidden until AdSense IDs are set
+  await expect(page.locator('.risk')).toHaveCount(0); // we are on the result now
+
+});
+
+test('result screen fits the phone: no zoom-out, top in view, share button above the fold', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto('/?fast=1&seed=fit&lang=en');
+  const w0 = await page.evaluate(() => window.innerWidth);
+  await page.getByTestId('daily').click();
+  await playToEnd(page, 2);
+  await page.waitForTimeout(600); // let the stamp animation finish
+  expect(await page.evaluate(() => window.innerWidth)).toBe(w0);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  const box = await page.getByTestId('share').boundingBox();
+  expect(box!.y + box!.height).toBeLessThanOrEqual(667);
+});
+
+test('round nine intro shows Rachel calibration hint', async ({ page }) => {
+  await page.goto('/?fast=1&seed=hint&lang=en');
+  await page.getByTestId('daily').click();
+  for (let i = 0; i < 400; i++) {
+    if (await page.getByTestId('hint').count()) break;
+    const screen = await page.locator('main.screen').getAttribute('data-testid');
+    if (screen === 'question') await page.getByTestId('answer').nth(1).click({ timeout: 1000 }).catch(() => {});
+    if (screen === 'result') break;
+    await page.waitForTimeout(100);
+  }
+  await expect(page.getByTestId('hint')).toContainText('Rachel');
 });
