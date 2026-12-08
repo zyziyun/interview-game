@@ -598,6 +598,7 @@ function result(replay: boolean) {
   bindLang();
   focusScreen();
   bindFooter();
+  fillAd();
   const canvas = app.querySelector<HTMLCanvasElement>('#card')!;
   const img = app.querySelector<HTMLImageElement>('#cardimg')!;
   drawCard(canvas, run!);
@@ -659,6 +660,17 @@ function result(replay: boolean) {
   });
   app.querySelector('#toendless')?.addEventListener('click', () => start('endless'));
   app.querySelector('#again')?.addEventListener('click', () => start('endless'));
+}
+
+/** Asks AdSense to fill the slot that the result screen just rendered. */
+function fillAd() {
+  if (!app.querySelector('ins.adsbygoogle')) return;
+  try {
+    const w = window as unknown as { adsbygoogle?: unknown[] };
+    (w.adsbygoogle = w.adsbygoogle || []).push({});
+  } catch {
+    /* ad blockers throw here; the game does not care */
+  }
 }
 
 /** Renders nothing until the owner fills in AdSense IDs in config.ts. */

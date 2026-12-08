@@ -6,7 +6,7 @@ export const CONFIG = {
   /** PayPal tip link, e.g. https://www.paypal.com/paypalme/<handle>. Hidden while it contains YOUR_HANDLE. */
   paypalUrl: 'https://www.paypal.com/paypalme/YOUR_HANDLE',
 
-  /** Google AdSense publisher ID and slot. While empty, the ad slot shows a quiet placeholder box. */
+  /** Google AdSense publisher ID and slot. While either is empty, no ad slot renders and no AdSense script loads. */
   adsenseClient: '', // ca-pub-XXXXXXXXXXXXXXXX
   adsenseSlot: '', // 1234567890
 
