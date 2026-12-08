@@ -397,14 +397,6 @@ a:focus-visible {
   padding: 24px 22px;
   animation: pop 0.25s ease-out;
 }
-.intro-round {
-  margin: 0;
-  font-weight: 900;
-  color: var(--c-brand);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  font-size: var(--fs-s);
-}
 .intro-sub {
   margin: 8px 0 6px;
   color: var(--c-mute);
@@ -1216,9 +1208,14 @@ html[lang^='zh'] .round-pill {
   }
 
   /* Question and reaction: Rachel beside her line, answers in a row under it, all centered on the screen. */
-  .screen.question,
-  .screen.reaction {
-    justify-content: center;
+  /* The HUD stays pinned at the top of every in-run screen; the content centers in the space below it. */
+  .screen.question > .hud,
+  .screen.reaction > .hud,
+  .screen.intro > .hud,
+  .screen.question > :last-child,
+  .screen.reaction > :last-child,
+  .screen.intro > :last-child {
+    margin-bottom: auto;
   }
   .question .call,
   .reaction .call {
@@ -1316,9 +1313,6 @@ html[lang^='zh'] .round-pill {
   .intro-sub,
   .intro-hint {
     font-size: var(--fs-l);
-  }
-  .intro-round {
-    font-size: var(--fs-m);
   }
   .screen.intro .cta {
     display: flex;

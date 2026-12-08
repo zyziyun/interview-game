@@ -6,24 +6,23 @@ import {
   questionById,
   corporateIndex,
   questionTime,
-  totalRounds,
   calibrationHint,
+  isNewQuestion,
   type RunState,
 } from '../core/engine';
 import { SLOT_INVITES, SLOT_TITLES, TIMEOUT_REACTIONS } from '../core/content';
 import { HINTS } from '../core/lines';
 import { makeRng } from '../core/rng';
 import { answerOrder } from '../core/order';
-import { roundLabel, t, tl } from '../core/messages';
+import { t, tl } from '../core/messages';
 import { rachelSvg, type Mood } from '../avatar';
 import { track } from '../analytics';
 import { app, colon, esc, FAST, params } from '../ui/dom';
 import { cancelLater, clock, later, loop, stopLoop } from '../ui/timers';
-import { deltaChips, meters } from '../ui/hud';
+import { animateMeters, deltaChips, meters } from '../ui/hud';
 import { S } from '../state';
 import { screen } from '../ui/screen';
 import { ICON } from '../ui/icons';
-import { isNewQuestion } from '../core/engine';
 import { home } from './home';
 import { dodge } from './dodge';
 import { offers } from './offers';
@@ -55,7 +54,6 @@ export function roundIntro() {
   screen(`<main class="screen intro" data-testid="intro">
     ${meters(S.run)}
     <section class="intro-card" aria-live="polite">
-      <p class="intro-round">${esc(roundLabel(S.run!.round, totalRounds(S.run!)))}</p>
       <p class="intro-sub">${esc(sub)}</p>
       <h2>${spec.kind === 'dodge' ? `${ICON.inbox} ` : 'Rachel · '}${esc(title)}</h2>
       ${hint ? `<p class="intro-hint rachel-hint" data-testid="hint">Rachel${colon()}${esc(hint)}</p>` : ''}
@@ -84,7 +82,7 @@ export function question() {
       </div>
       <p class="bubble" aria-live="polite">${esc(tl(q.q))}</p>
     </section>
-    <div class="timer" role="timer" aria-label="timer"><i id="tbar"></i></div>
+    <div class="timer" role="timer" aria-label="${t('timerLabel')}"><i id="tbar"></i></div>
     <div class="answers">
       ${order.map((i, pos) => `<button class="btn answer" data-i="${i}" data-testid="answer"><kbd class="key" aria-hidden="true">${pos + 1}</kbd><span>${esc(tl(q.opts[i].a))}</span></button>`).join('')}
     </div>
@@ -125,7 +123,7 @@ export function reaction(before: RunState, qid: string, choice: number) {
   const said = choice >= 0 ? tl(q.opts[choice].a) : `${t('timeout')} ${t('rachelHeard')} ${tl(q.opts[corporateIndex(q)].a)}`;
   const reply = choice >= 0 ? tl(q.opts[choice].r) : tl(makeRng(`${S.run!.seed}:to:${S.run!.round}`).pick(TIMEOUT_REACTIONS));
   const mood: Mood = h.dv >= 8 ? 'pleased' : h.dv < 0 ? 'unimpressed' : 'neutral';
-  const hud = meters({ ...S.run!, round: before.round });
+  const hud = meters({ ...S.run!, round: before.round, vibes: before.vibes, sanity: before.sanity });
   screen(`<main class="screen reaction" data-testid="reaction">
     ${hud}
     <section class="call">
@@ -136,6 +134,7 @@ export function reaction(before: RunState, qid: string, choice: number) {
     </section>
     ${nextRow()}
   </main>`, () => reaction(before, qid, choice));
+  animateMeters(S.run!);
   bindNext();
   window.onkeydown = (e) => {
     if (e.key === 'Enter' || e.key === ' ') next();

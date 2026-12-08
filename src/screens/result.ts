@@ -54,7 +54,7 @@ export function result(replay: boolean) {
         : ''
     }
     <p class="result-why" data-testid="why">${esc(whyLine(S.run!))}</p>
-    <figure class="card-preview"><img id="cardimg" alt="${esc(`${tl(ending.title)}. ${tl(ending.body)}${best ? ` Rachel: ${bestLine}` : ''}`)}" data-testid="card-img"/></figure>
+    <figure class="card-preview"><img id="cardimg" alt="${esc(`${tl(ending.title)}. ${tl(ending.body)}${best ? ` Rachel${colon()}${bestLine}` : ''}`)}" data-testid="card-img"/></figure>
     <div class="cta row">
       ${S.run!.mode === 'daily' ? `<button class="btn ghost" id="toendless">${t('playEndless')}</button>` : `<button class="btn ghost" id="again">${t('again')}</button>`}
       <button class="btn ghost" id="home">${t('home')}</button>

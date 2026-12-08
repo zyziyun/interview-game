@@ -19,7 +19,7 @@ import { youSvg } from '../avatar';
 import { track } from '../analytics';
 import { app, esc, FAST } from '../ui/dom';
 import { later, loop } from '../ui/timers';
-import { deltaChips, meters } from '../ui/hud';
+import { animateMeters, deltaChips, meters } from '../ui/hud';
 import { S } from '../state';
 import { screen } from '../ui/screen';
 import { ICON, scoreLine } from '../ui/icons';
@@ -133,7 +133,7 @@ export function dodge() {
 
 export function dodgeDone(before: RunState, hits: number, caught: number, fakes: number, lastHit: number) {
   const h = S.run!.history[S.run!.history.length - 1];
-  const hud = meters({ ...S.run!, round: before.round });
+  const hud = meters({ ...S.run!, round: before.round, vibes: before.vibes, sanity: before.sanity });
   const band = hits === 0 ? 'clean' : hits <= 2 ? 'some' : 'bad';
   const line = makeRng(`${S.run!.seed}:inboxline:${before.round}`).pick(INBOX_LINES[band]);
   const hitLine = lastHit >= 0 ? tl(INBOX_HIT_LINE).replace('{e}', tl(EMAILS[lastHit].text)) : '';
@@ -148,6 +148,7 @@ export function dodgeDone(before: RunState, hits: number, caught: number, fakes:
     </section>
     ${nextRow()}
   </main>`, () => dodgeDone(before, hits, caught, fakes, lastHit));
+  animateMeters(S.run!);
   bindNext();
   later(next, FAST ? 400 : 5000);
 }

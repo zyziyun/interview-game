@@ -61,3 +61,21 @@ export function footerLinks(): string {
   links.push(`<a href="/privacy.html">${t('privacy')}</a>`);
   return `<nav class="links">${links.join('<span class="dot">·</span>')}</nav>`;
 }
+
+/** Moves the meters from the values they were rendered with to the run's current values, so the change is visible. */
+export function animateMeters(st: RunState) {
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      const set = (cls: string, v: number) => {
+        const bar = document.querySelector<HTMLElement>(`.bar i.${cls}`);
+        const meter = bar?.closest<HTMLElement>('.meter');
+        if (!bar || !meter) return;
+        bar.style.width = `${v}%`;
+        meter.setAttribute('aria-valuenow', String(v));
+        meter.querySelector('b')!.textContent = String(v);
+      };
+      set('v', st.vibes);
+      set('s', st.sanity);
+    }),
+  );
+}
