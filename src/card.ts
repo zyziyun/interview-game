@@ -4,6 +4,7 @@ import { bestMoment, endingOf, questionById, roundsSurvived } from './engine';
 import { t, tl, getLang } from './i18n';
 import { dailyNumber } from './rng';
 import { CONFIG } from './config';
+import { rachelSvg } from './avatar';
 
 export const CARD_W = 1080;
 export const CARD_H = 1350;
@@ -15,11 +16,26 @@ const C = {
   sage: '#8fae8b',
   red: '#d4432c',
   gold: '#e2b23c',
-  mute: '#7a7f8c',
+  mute: '#5c6170',
   line: '#e2dccd',
 };
 
 const FONT = '-apple-system, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Segoe UI", Roboto, sans-serif';
+
+const NO_LINE_START = '，。、；：！？」』）》,.!?:;)';
+
+let rachelImg: HTMLImageElement | null = null;
+/** Loads Rachel's face once, so the card can carry the character. */
+export function loadRachel(): Promise<HTMLImageElement> {
+  if (rachelImg?.complete) return Promise.resolve(rachelImg);
+  return new Promise((res) => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = () => res(img);
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(rachelSvg('unimpressed', 240).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))}`;
+    rachelImg = img;
+  });
+}
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
   const zh = /[一-鿿]/.test(text);
@@ -28,7 +44,9 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string
   let cur = '';
   for (const tok of tokens) {
     const tryLine = cur ? (zh ? cur + tok : cur + ' ' + tok) : tok;
-    if (ctx.measureText(tryLine).width > maxW && cur) {
+    // Chinese line-start rule: closing punctuation never starts a line.
+    const noBreak = zh && NO_LINE_START.includes(tok);
+    if (ctx.measureText(tryLine).width > maxW && cur && !noBreak) {
       lines.push(cur);
       cur = tok;
     } else cur = tryLine;
@@ -60,7 +78,7 @@ function trailColors(run: RunState): string[] {
     });
 }
 
-export function drawCard(canvas: HTMLCanvasElement, run: RunState, ms: number) {
+export function drawCard(canvas: HTMLCanvasElement, run: RunState, face?: HTMLImageElement) {
   canvas.width = CARD_W;
   canvas.height = CARD_H;
   const ctx = canvas.getContext('2d')!;
@@ -83,17 +101,18 @@ export function drawCard(canvas: HTMLCanvasElement, run: RunState, ms: number) {
   const label =
     run.mode === 'daily'
       ? `${t('daily_n')} #${dailyNumber(run.day!)}`
-      : `${t('endlessLabel')} · ${roundsSurvived(run)} ${t('rounds')}`;
+      : `${t('endlessLabel')} · ${tl(ending.title)}`;
   ctx.fillText(label, CARD_W - P, 88);
   ctx.textAlign = 'left';
 
   // Stamp
   const stampColor = ending.tone === 'win' ? '#2f7d4f' : ending.tone === 'weird' ? C.navy : C.red;
   ctx.save();
-  ctx.translate(CARD_W / 2, 360);
+  ctx.translate(CARD_W / 2, 320);
   ctx.rotate(-0.06);
   ctx.font = `900 ${zh ? 104 : 92}px ${FONT}`;
-  const title = zh ? tl(ending.title) : tl(ending.title).toUpperCase();
+  const raw = run.mode === 'endless' ? `${roundsSurvived(run)} ${t('roundsBig')}` : tl(ending.title);
+  const title = zh ? raw : raw.toUpperCase();
   let tw = ctx.measureText(title).width;
   let size = zh ? 104 : 92;
   while (tw > CARD_W - 2 * P - 80 && size > 40) {
@@ -118,85 +137,102 @@ export function drawCard(canvas: HTMLCanvasElement, run: RunState, ms: number) {
 
   // Body
   ctx.fillStyle = C.ink;
-  ctx.font = `500 44px ${FONT}`;
-  let y = 540;
-  for (const line of wrap(ctx, tl(ending.body), CARD_W - 2 * P)) {
+  ctx.font = `500 40px ${FONT}`;
+  let y = 470;
+  for (const line of wrap(ctx, tl(ending.body), CARD_W - 2 * P).slice(0, 3)) {
     ctx.fillText(line, P, y);
-    y += 62;
+    y += 56;
+  }
+  y += 20;
+
+  // The player's own moment, the part people post. Rachel's face sits next to her line.
+  const best = bestMoment(run);
+  if (best) {
+    const q = questionById(best.qid);
+    const AV = 150;
+    const textX = P + AV + 30;
+    const maxW = CARD_W - P - textX;
+    const top = y;
+    ctx.font = `600 32px ${FONT}`;
+    const saidLines = wrap(ctx, `${t('iSaid')}${zh ? '：' : ': '}${tl(q.opts[best.choice].a)}`, maxW).slice(0, 2);
+    ctx.font = `800 40px ${FONT}`;
+    const quoteLines = wrap(ctx, `${zh ? '「' : '"'}${tl(q.opts[best.choice].r)}${zh ? '」' : '"'}`, maxW).slice(0, 3);
+    const textH = 30 + saidLines.length * 44 + 8 + quoteLines.length * 52;
+    const boxH = Math.max(AV + 40, textH + 30);
+    ctx.fillStyle = '#fffdf8';
+    roundRect(ctx, P - 20, top - 10, CARD_W - 2 * P + 40, boxH, 24);
+    ctx.fill();
+    if (face && face.naturalWidth) ctx.drawImage(face, P, top - 10 + (boxH - AV) / 2, AV, AV);
+    let ty = top - 10 + (boxH - textH) / 2 + 24;
+    ctx.font = `600 32px ${FONT}`;
+    ctx.fillStyle = C.mute;
+    for (const line of saidLines) {
+      ctx.fillText(line, textX, ty);
+      ty += 44;
+    }
+    ty += 8;
+    ctx.font = `800 40px ${FONT}`;
+    ctx.fillStyle = C.navy;
+    for (const line of quoteLines) {
+      ctx.fillText(line, textX, ty);
+      ty += 52;
+    }
+    y = top + boxH + 56;
   }
 
   // Meters
-  y = Math.max(y + 20, 690);
+  y = Math.max(y, 760);
   const meter = (name: string, val: number, color: string, yy: number) => {
     ctx.fillStyle = C.mute;
-    ctx.font = `600 32px ${FONT}`;
+    ctx.font = `600 30px ${FONT}`;
     ctx.fillText(name, P, yy);
     ctx.textAlign = 'right';
     ctx.fillStyle = C.ink;
-    ctx.font = `800 36px ${FONT}`;
+    ctx.font = `800 34px ${FONT}`;
     ctx.fillText(String(val), CARD_W - P, yy);
     ctx.textAlign = 'left';
     ctx.fillStyle = C.line;
-    roundRect(ctx, P, yy + 30, CARD_W - 2 * P, 22, 11);
+    roundRect(ctx, P, yy + 26, CARD_W - 2 * P, 20, 10);
     ctx.fill();
     ctx.fillStyle = color;
-    roundRect(ctx, P, yy + 30, Math.max(22, ((CARD_W - 2 * P) * val) / 100), 22, 11);
+    roundRect(ctx, P, yy + 26, Math.max(20, ((CARD_W - 2 * P) * val) / 100), 20, 10);
     ctx.fill();
   };
   meter(t('vibes'), run.vibes, C.navy, y);
-  meter(t('sanity'), run.sanity, C.sage, y + 90);
-  y += 200;
+  meter(t('sanity'), run.sanity, C.sage, y + 82);
+  y += 180;
 
-  // Round trail, one square per round
-  const colors = trailColors(run).slice(0, 27);
-  const sq = colors.length > 9 ? 52 : 72;
-  const gap = 14;
+  // Round trail, one square per round, with a legend so strangers can read it
+  const colors = trailColors(run).slice(0, 28);
+  const sq = colors.length > 9 ? 44 : 64;
+  const gap = 12;
   const perRow = Math.floor((CARD_W - 2 * P + gap) / (sq + gap));
   colors.forEach((c, i) => {
     const row = Math.floor(i / perRow);
     const col = i % perRow;
     ctx.fillStyle = c;
-    roundRect(ctx, P + col * (sq + gap), y + row * (sq + gap), sq, sq, 12);
+    roundRect(ctx, P + col * (sq + gap), y + row * (sq + gap), sq, sq, 10);
     ctx.fill();
   });
-  y += Math.ceil(colors.length / perRow) * (sq + gap) + 36;
-
-  // Best quote
-  const best = bestMoment(run);
-  if (best && y < 1120) {
-    const q = questionById(best.qid);
-    const said = `${t('iSaid')}${zh ? '：' : ': '}${tl(q.opts[best.choice].a)}`;
-    const quote = `Rachel${zh ? '：「' : ': "'}${tl(q.opts[best.choice].r)}${zh ? '」' : '"'}`;
-    const room = Math.max(2, Math.floor((CARD_H - 200 - y) / 46));
-    ctx.font = `600 34px ${FONT}`;
-    ctx.fillStyle = C.ink;
-    const saidLines = wrap(ctx, said, CARD_W - 2 * P).slice(0, room > 3 ? 2 : 1);
-    for (const line of saidLines) {
-      ctx.fillText(line, P, y);
-      y += 46;
-    }
-    ctx.font = `italic 600 34px ${FONT}`;
-    ctx.fillStyle = C.navy;
-    for (const line of wrap(ctx, quote, CARD_W - 2 * P).slice(0, Math.max(1, room - saidLines.length))) {
-      ctx.fillText(line, P, y);
-      y += 46;
-    }
-  }
+  y += Math.ceil(colors.length / perRow) * (sq + gap) + 18;
+  ctx.fillStyle = C.mute;
+  ctx.font = `500 24px ${FONT}`;
+  ctx.fillText(t('legend'), P, y);
 
   // Footer
   ctx.fillStyle = C.line;
-  ctx.fillRect(P, CARD_H - 170, CARD_W - 2 * P, 3);
+  ctx.fillRect(P, CARD_H - 150, CARD_W - 2 * P, 3);
   ctx.fillStyle = C.ink;
   ctx.font = `700 38px ${FONT}`;
-  ctx.fillText(t('cardCta'), P, CARD_H - 112);
+  ctx.fillText(t('cardCta'), P, CARD_H - 98);
   ctx.fillStyle = C.mute;
   ctx.font = `500 30px ${FONT}`;
-  const mins = Math.floor(ms / 60000);
-  const secs = Math.floor((ms % 60000) / 1000);
-  ctx.fillText(CONFIG.siteUrl.replace(/^https?:\/\//, ''), P, CARD_H - 62);
-  ctx.textAlign = 'right';
-  ctx.fillText(`${mins}:${String(secs).padStart(2, '0')}`, CARD_W - P, CARD_H - 62);
-  ctx.textAlign = 'left';
+  ctx.fillText(CONFIG.siteUrl.replace(/^https?:\/\//, ''), P, CARD_H - 50);
+  if (run.day) {
+    ctx.textAlign = 'right';
+    ctx.fillText(run.day, CARD_W - P, CARD_H - 50);
+    ctx.textAlign = 'left';
+  }
 }
 
 export function cardBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
