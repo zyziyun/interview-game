@@ -58,7 +58,7 @@ export function footerLinks(): string {
   if (chanLinks.length)
     links.push(`<span>${t('watch')}: ${chanLinks.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener" data-track="channel">${n}</a>`).join(' · ')}</span>`);
   if (isSet(CONFIG.paypalUrl)) links.push(`<a href="${esc(CONFIG.paypalUrl)}" target="_blank" rel="noopener" data-track="tip">${t('tip')}</a>`);
-  links.push(`<a href="/privacy.html">${t('privacy')}</a>`);
+  links.push(`<a href="/privacy">${t('privacy')}</a>`);
   return `<nav class="links">${links.join('<span class="dot">·</span>')}</nav>`;
 }
 

@@ -12,7 +12,7 @@ const must = async (path: string, expect: string) => {
 const html = await must('/', '<div id="app">');
 await must('/robots.txt', `${site}/sitemap.xml`);
 await must('/sitemap.xml', `<loc>${site}/</loc>`);
-await must('/privacy.html', 'Privacy');
+await must('/privacy', 'Privacy');
 // Every locale page is served with its own lang, canonical and hreflang set.
 for (const [path, lang] of [['/zh/', 'zh-CN'], ['/fr/', 'fr'], ['/es/', 'es']]) {
   const page = await must(path, `<html lang="${lang}">`);

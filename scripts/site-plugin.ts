@@ -25,7 +25,7 @@ export function sitemapXml(site: string, lastmod: string): string {
       (l) =>
         `  <url>\n    <loc>${site}${LOCALE_PATH[l]}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>${l === 'en' ? '1.0' : '0.9'}</priority>\n${xhtml('    ')}\n  </url>`,
     ),
-    `  <url><loc>${site}/privacy.html</loc><lastmod>${lastmod}</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>`,
+    `  <url><loc>${site}/privacy</loc><lastmod>${lastmod}</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>`,
     '</urlset>',
     '',
   ].join('\n');
