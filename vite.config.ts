@@ -1,2 +1,8 @@
 import { defineConfig } from 'vite';
-export default defineConfig({ build: { target: 'es2020' } });
+import { CONFIG } from './src/config';
+import { sitePlugin } from './scripts/site-plugin';
+
+export default defineConfig({
+  build: { target: 'es2020' },
+  plugins: [sitePlugin(CONFIG.siteUrl)],
+});

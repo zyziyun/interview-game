@@ -35,7 +35,20 @@ Everything lives in `src/config.ts`. Anything left as a placeholder stays hidden
 4. Skit links. Fill `channels.x`, `channels.xiaohongshu`, `channels.youtube`. Empty ones are hidden.
 5. Deploy: `vercel --prod` from the repo root.
 
-If the domain ever changes, update `siteUrl` in `src/config.ts` plus the URLs in `index.html`, `public/robots.txt` and `public/sitemap.xml`. A unit test fails if they disagree.
+If the domain ever changes, update `siteUrl` in `src/config.ts` and redeploy. `index.html` and `public/privacy.html` use `%SITE_URL%`, and `robots.txt` and `sitemap.xml` are generated at build time by `scripts/site-plugin.ts`.
+
+## Code map
+
+- `src/engine.ts`: pure game rules, seeded and fully unit tested. No DOM.
+- `src/content.ts`, `src/lines.ts`: every joke, in EN and 中文. `src/i18n.ts`: UI strings.
+- `src/screens/`: one file per screen: home, round (intro, question, reaction), dodge, offers, result.
+- `src/ui/`: shared screen pieces: DOM helpers, timers, HUD, share text, ads.
+- `src/state.ts`: the current run and saved progress. `src/card.ts`: the share image.
+- `scripts/`: balance simulation, content export, build-time SEO files, daily live and freshness checks.
+
+## Freshness
+
+New questions get `added: 'YYYY-MM-DD'`. The home screen shows how many shipped this week and new ones wear a New tag for two weeks. The daily CI job in `.github/workflows/ci.yml` runs `scripts/content-check.ts`, which fails once nothing new has shipped for 21 days, and `scripts/live-check.ts`, which checks the production site.
 
 ## Content
 
