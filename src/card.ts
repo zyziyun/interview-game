@@ -165,7 +165,14 @@ export function drawCard(canvas: HTMLCanvasElement, run: RunState, face?: HTMLIm
     ctx.font = `800 40px ${FONT}`;
     const reply = tl(q.opts[best.choice].r);
     // Never nest the same quote marks: inner quotes stay, the outer pair switches.
-    const quoted = zh ? (reply.includes('「') ? `『${reply}』` : `「${reply}」`) : `“${reply.replace(/"([^"]*)"/g, '‘$1’')}”`;
+    const lang = getLang();
+    const quoted = zh
+      ? reply.includes('「') ? `『${reply}』` : `「${reply}」`
+      : lang === 'fr'
+        ? `«\u202F${reply}\u202F»`
+        : lang === 'es'
+          ? `«${reply}»`
+          : `“${reply.replace(/"([^"]*)"/g, '‘$1’')}”`;
     const quoteLines = wrap(ctx, quoted, maxW).slice(0, 3);
     const textH = 30 + saidLines.length * 44 + 8 + quoteLines.length * 52;
     const boxH = Math.max(AV + 40, textH + 30);
@@ -231,7 +238,10 @@ export function drawCard(canvas: HTMLCanvasElement, run: RunState, face?: HTMLIm
   y += Math.ceil(colors.length / perRow) * (sq + gap) + 18;
   ctx.fillStyle = C.mute;
   ctx.font = `600 26px ${FONT}`;
-  ctx.fillText(t('legend'), P, y);
+  // Longer languages need two lines; the legend never runs off the card.
+  wrap(ctx, t('legend'), CARD_W - 2 * P)
+    .slice(0, 2)
+    .forEach((line, i) => ctx.fillText(line, P, y + i * 32));
 
   // Footer
   ctx.fillStyle = C.ink;

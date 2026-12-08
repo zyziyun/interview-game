@@ -5,6 +5,7 @@ export type L = { en: string; zh: string; fr?: string; es?: string };
 
 export const UI = {
   title: { en: 'Round Nine', zh: '第九轮面试' },
+  timerLabel: { en: 'Time left', zh: '剩余时间' },
   docTitle: { en: 'Round Nine · the interview survival game', zh: '第九轮面试 · 面试求生小游戏' },
   language: { en: 'Language', zh: '语言' },
   tagline: {

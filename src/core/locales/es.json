@@ -36,7 +36,7 @@
   "ui.offersTitle": "Sobreviviste. Llegaron tres ofertas.",
   "ui.accept": "Aceptar",
   "ui.declineAll": "Rechazar todas. Seguir buscando.",
-  "ui.daily_n": "Diario",
+  "ui.daily_n": "Partida del día",
   "ui.endlessLabel": "Infinito",
   "ui.share": "Compartir tarjeta",
   "ui.save": "Guardar imagen",
@@ -720,7 +720,7 @@
   "timeout.3": "Estás silenciada. Lo tomamos como un sí.",
   "timeout.4": "La IA lo transcribió como «por supuesto». Lo tomamos como un sí.",
   "timeout.5": "Se cayó tu conexión. Lo tomamos como un sí.",
-  "timeout.6": "Calibración dice que asentiste. Lo tomamos como un sí.",
+  "timeout.6": "En calibración dicen que asentiste. Lo tomamos como un sí.",
   "timeout.7": "Una pausa reflexiva. Larga. Lo tomamos como un sí.",
   "timeout.8": "Tu gato pisó el teclado. Lo tomamos como un sí.",
   "timeout.9": "Legal dice que el silencio es vinculante. Lo tomamos como un sí.",
@@ -797,8 +797,8 @@
   "ending.wrong_email.title": "Candidata equivocada",
   "ending.wrong_email.body": "Rachel: «Disculpa, esa oferta era para otra candidata. ¡Mucha suerte!»",
   "ending.wrong_email.friend": "Tu amigo recibió una oferta que era para otra persona.",
-  "hint.honest": "Calibración dice que eres un poco demasiado honesta.",
-  "hint.eager": "Calibración dice que se te notan demasiado las ganas. Como a mí.",
+  "hint.honest": "En calibración dicen que eres un poco demasiado honesta.",
+  "hint.eager": "En calibración dicen que se te notan demasiado las ganas. Como a mí.",
   "hint.fine": "Calibración se mantiene prudentemente neutral. Mejor imposible.",
   "hint.fried": "Pareces cansada. No es una pregunta.",
   "risk.none": "Riesgo de sorpresa: cero. Qué pena.",
@@ -821,5 +821,6 @@
   "inbox.bad.2": "Aceptaste tres take-homes. Para el lunes.",
   "inbox.bad.3": "Tu respuesta automática ahora dice «Ausente: siempre».",
   "inbox.bad.4": "Sin leer: sí.",
-  "inbox.hit": "El que te tumbó: «{e}»"
+  "inbox.hit": "El que te tumbó: «{e}»",
+  "ui.timerLabel": "Tiempo restante"
 }

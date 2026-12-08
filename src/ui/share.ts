@@ -1,7 +1,8 @@
 // What a finished run says about itself: the challenge link, the paste text and the "why" line.
 import { encodeChallenge, endingOf, roundsSurvived, VIBES_PASS, SANITY_FLOOR, type RunState } from '../core/engine';
 import { dailyNumber } from '../core/rng';
-import { t, tl } from '../core/messages';
+import { getLang, t, tl } from '../core/messages';
+import { LOCALE_PATH } from '../core/seo';
 import { trail } from '../core/progress';
 import { CONFIG } from '../config';
 import { colon } from './dom';
@@ -14,7 +15,8 @@ export function shareUrl(r: RunState): string {
     mode: r.mode,
     num: r.mode === 'daily' ? dailyNumber(r.day!) : roundsSurvived(r),
   });
-  return `${CONFIG.siteUrl}/?c=${code}`;
+  // The friend lands in the sharer's language; their own saved choice still wins on later visits.
+  return `${CONFIG.siteUrl}${LOCALE_PATH[getLang()]}?c=${code}`;
 }
 
 /** One line on why this ending happened, using the same thresholds as the engine. */
