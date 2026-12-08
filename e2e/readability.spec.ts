@@ -78,3 +78,19 @@ for (const [w, h, min] of [
     for (const [i, lang] of (['en', 'fr'] as const).entries()) await walk(page, `/?seed=e2e-read&day=2026-12-0${8 + i}&lang=${lang}`, min, `${lang} ${w}`);
   });
 }
+
+// All three answers stay on screen on a small phone while the timer runs, in every language.
+test('answers fit at 375x667 in every language', async ({ page }, info) => {
+  test.skip(info.project.name !== 'iphone', 'fold check runs once');
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 375, height: 667 });
+  for (const lang of ['en', 'zh', 'fr', 'es'])
+    for (let i = 0; i < 4; i++) {
+      await page.goto(`/?fast=1&lang=${lang}&seed=fold${i}&day=2026-12-0${i + 1}`);
+      await page.getByTestId('daily').click();
+      await page.getByTestId('go').click();
+      await page.getByTestId('question').waitFor();
+      const bottom = await page.evaluate(() => Math.max(...[...document.querySelectorAll('.answers .answer')].map((e) => e.getBoundingClientRect().bottom)));
+      expect(bottom, `${lang} fold${i}`).toBeLessThanOrEqual(667);
+    }
+});

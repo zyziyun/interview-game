@@ -10,7 +10,8 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "export-content": "tsx scripts/export-content.ts",
-    "e2e:live": "BASE_URL=https://round-nine-game.vercel.app playwright test e2e/play.spec.ts --project=iphone"
+    "e2e:live": "BASE_URL=https://round-nine-game.vercel.app playwright test e2e/play.spec.ts --project=iphone",
+    "deploy": "npm test && vercel --prod --yes --archive=tgz && npm run e2e:live"
   },
   "devDependencies": {
     "@playwright/test": "1.65",
