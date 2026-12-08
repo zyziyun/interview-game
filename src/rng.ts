@@ -58,5 +58,5 @@ export function dailyNumber(key: string): number {
   const [y, m, d] = key.split('-').map(Number);
   const [ly, lm, ld] = LAUNCH_DATE.split('-').map(Number);
   const ms = Date.UTC(y, m - 1, d) - Date.UTC(ly, lm - 1, ld);
-  return Math.round(ms / 86400000) + 1;
+  return Math.max(1, Math.round(ms / 86400000) + 1);
 }

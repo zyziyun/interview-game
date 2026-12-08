@@ -10,7 +10,7 @@ import {
   type EndingId,
   type EmailKind,
 } from './content';
-import { makeRng } from './rng';
+import { makeRng, dailyNumber } from './rng';
 
 export type Mode = 'daily' | 'endless';
 
@@ -50,7 +50,9 @@ export const QUESTION_MS = 10_000;
 export const FAST_MS = 3_000;
 export const FAST_BONUS = 3;
 export const TIMEOUT_S = -4;
-export const HIT_COST = 6;
+export const HIT_COST = 5;
+/** One inbox round can cost at most this much, so the questions carry the run. */
+export const INBOX_CAP = 15;
 export const CATCH_GAIN = 6;
 
 const DAILY_SLOTS: (Slot | 'dodge')[] = [
@@ -94,6 +96,14 @@ export function roundSpec(state: Pick<RunState, 'mode' | 'seed'>, round: number)
     const slot = DAILY_SLOTS[(round - 1) % DAILY_SLOTS.length];
     if (slot === 'dodge') return { kind: 'dodge', level: Math.ceil(round / 3) };
     const pool = QUESTIONS.filter((q) => q.slot === slot);
+    const day = /^daily:(\d{4}-\d{2}-\d{2})$/.exec(state.seed)?.[1];
+    if (day) {
+      // Real daily seeds walk a fixed shuffle per slot, so a streak player sees every question before a repeat.
+      const n = dailyNumber(day) - 1;
+      const cycle = Math.floor(n / pool.length);
+      const deck = makeRng(`slot:${slot}:${cycle}`).shuffle(pool);
+      return { kind: 'question', qid: deck[n % pool.length].id };
+    }
     return { kind: 'question', qid: makeRng(`${state.seed}:q:${round}`).pick(pool).id };
   }
   // Endless: every third round is an inbox, the rest walk a shuffled deck of all questions.
@@ -168,11 +178,11 @@ export function finishDodge(state: RunState, hits: number, caught: number): RunS
     hits,
     caught,
     dv: caught * CATCH_GAIN,
-    ds: -hits * HIT_COST,
+    ds: -Math.min(INBOX_CAP, hits * HIT_COST),
   });
 }
 
-const TWIST_CHANCE: Record<OfferId, number> = {
+export const TWIST_CHANCE: Record<OfferId, number> = {
   startup: 0.5,
   wrapper: 0.45,
   remote: 0.3,
@@ -185,10 +195,10 @@ const TWISTS: EndingId[] = ['rescinded', 'reorg', 'wrong_email'];
 
 // Ending bands. Every outcome needs both meters, so maxing one never wins:
 //   Vibes < 40:                 Sanity >= 50 rejected and free, else internal (market check)
-//   Vibes >= 40, Sanity < 40:   you are Rachel now (you sold out completely)
-//   Vibes >= 40, Sanity >= 40: hired, unless the offer's twist roll fires
+//   Vibes >= 40, Sanity < 45:   you are Rachel now (you sold out completely)
+//   Vibes >= 40, Sanity >= 45: hired, unless the offer's twist roll fires
 export const VIBES_PASS = 40;
-export const SANITY_FLOOR = 40;
+export const SANITY_FLOOR = 45;
 export const SANITY_FREE = 50;
 
 export function pickEnding(vibes: number, sanity: number, offer: OfferId | 'decline', twistRoll: number, twistPick: number): EndingId {
@@ -200,6 +210,23 @@ export function pickEnding(vibes: number, sanity: number, offer: OfferId | 'decl
   if (sanity < SANITY_FLOOR) return 'become_rachel';
   if (twistRoll < TWIST_CHANCE[offer]) return TWISTS[Math.floor(twistPick * TWISTS.length)];
   return 'hired';
+}
+
+export type Risk = 'none' | 'low' | 'medium' | 'high' | 'rachel';
+
+/** What the offer card tells the player about the twist roll. */
+export function offerRisk(id: OfferId): Risk {
+  if (id === 'rachel') return 'rachel';
+  const c = TWIST_CHANCE[id];
+  return c === 0 ? 'none' : c < 0.3 ? 'low' : c < 0.45 ? 'medium' : 'high';
+}
+
+/** Rachel's read on you before the final round, so the stakes are visible. */
+export function calibrationHint(vibes: number, sanity: number): 'honest' | 'eager' | 'fine' | 'fried' {
+  if (sanity < 25) return 'fried';
+  if (vibes < VIBES_PASS) return 'honest';
+  if (sanity < SANITY_FLOOR) return 'eager';
+  return 'fine';
 }
 
 export function chooseOffer(state: RunState, offer: OfferId | 'decline'): RunState {
@@ -254,12 +281,20 @@ export interface Challenge {
 
 export function encodeChallenge(c: Challenge): string {
   const n = ((((ENDING_IDS.indexOf(c.ending) * 101 + c.vibes) * 101 + c.sanity) * 2 + (c.mode === 'daily' ? 0 : 1)) * 10000) + Math.min(9999, c.num);
-  return n.toString(36);
+  return n.toString(36) + checksum(n.toString(36));
+}
+
+function checksum(body: string): string {
+  let h = 7;
+  for (const ch of body) h = (h * 31 + ch.charCodeAt(0)) % 36;
+  return h.toString(36);
 }
 
 export function decodeChallenge(code: string): Challenge | null {
-  if (!/^[0-9a-z]{1,12}$/.test(code)) return null;
-  let n = parseInt(code, 36);
+  if (!/^[0-9a-z]{2,13}$/.test(code)) return null;
+  const body = code.slice(0, -1);
+  if (checksum(body) !== code.slice(-1)) return null;
+  let n = parseInt(body, 36);
   if (!Number.isSafeInteger(n) || n < 0) return null;
   const num = n % 10000;
   n = Math.floor(n / 10000);
@@ -299,6 +334,8 @@ export interface DodgeState {
   spawned: number;
   hits: number;
   caught: number;
+  fakes: number; // fake emails grabbed, also counted in hits
+  lastHit: number; // index into EMAILS of the last email that hit you, -1 if none
   over: boolean;
   speed: number; // field heights per second
   gap: number; // ms between spawns
@@ -321,6 +358,8 @@ export function createDodge(seed: string, level: number, fast = false): DodgeSta
     spawned: 0,
     hits: 0,
     caught: 0,
+    fakes: 0,
+    lastHit: -1,
     over: false,
     speed: Math.min(0.58 + level * 0.08, 1.1),
     gap: Math.max(700 - level * 70, 380),
@@ -346,7 +385,7 @@ const FAKE = ofKind('fake');
 export function stepDodge(d: DodgeState, dt: number): DodgeState {
   if (d.over) return d;
   const t = d.t + dt;
-  let { nextSpawn, spawned, hits, caught } = d;
+  let { nextSpawn, spawned, hits, caught, fakes, lastHit } = d;
   const items = d.items.map((it) => ({ ...it }));
 
   // Stop spawning so the last emails can land before time is up.
@@ -376,7 +415,11 @@ export function stepDodge(d: DodgeState, dt: number): DodgeState {
       it.done = true;
       it.result = it.kind === 'good' ? 'caught' : 'hit';
       if (it.kind === 'good') caught++;
-      else hits++;
+      else {
+        hits++;
+        lastHit = it.email;
+        if (it.kind === 'fake') fakes++;
+      }
     } else if (it.y > 1.05) {
       it.done = true;
       it.result = 'missed';
@@ -384,5 +427,5 @@ export function stepDodge(d: DodgeState, dt: number): DodgeState {
   }
 
   const over = t >= d.duration;
-  return { ...d, t, items: items.filter((it) => !it.done), nextSpawn, spawned, hits, caught, over };
+  return { ...d, t, items: items.filter((it) => !it.done), nextSpawn, spawned, hits, caught, fakes, lastHit, over };
 }
