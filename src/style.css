@@ -795,7 +795,7 @@ main:focus {
   color: var(--navy);
 }
 .mail.fake {
-  border-color: var(--gold);
+  border: 1.5px dashed var(--red);
   background: #fff8e1;
 }
 .clip {
@@ -869,4 +869,11 @@ main:focus {
   .reaction .tile {
     height: 140px;
   }
+}
+
+.offer-cost {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--mute);
 }

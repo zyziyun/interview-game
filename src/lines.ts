@@ -25,16 +25,22 @@ export const INBOX_LINES: Record<'clean' | 'some' | 'bad', L[]> = {
     { en: 'Inbox zero. Rachel is suspicious.', zh: '收件箱清零。Rachel 起了疑心。' },
     { en: 'Nothing got through. You feel like a spam filter.', zh: '一封都没漏。你感觉自己像个垃圾邮件过滤器。' },
     { en: 'Clean inbox. Nobody will believe you.', zh: '收件箱干干净净，说出去都没人信。' },
+    { en: 'You dodged everything, including one real offer. Probably.', zh: '你全躲开了，大概也躲开了一个真 offer。' },
+    { en: 'Zero unread. Your phone thinks you died.', zh: '未读为零，手机以为你出事了。' },
   ],
   some: [
     { en: 'A few got through. You replied "Sounds good!" to all of them.', zh: '漏了几封。你每封都回了「好的没问题！」' },
     { en: 'You now have two calendar invites at the same time. Both say "quick".', zh: '你现在有两个时间重叠的会议邀请，标题都写着「很快」。' },
     { en: 'You archived one by accident. It was the important one.', zh: '你手滑归档了一封，偏偏是重要的那封。' },
+    { en: 'One recruiter now calls you "a strong maybe."', zh: '有个 HR 现在管你叫「强烈的待定」。' },
+    { en: 'You accepted a 7 a.m. sync by tapping too fast.', zh: '手太快，接受了一个早上七点的对齐会。' },
   ],
   bad: [
     { en: 'You are now in nine group chats about "quick syncs."', zh: '你被拉进了九个「快速对齐」群。' },
     { en: 'Your inbox has a scroll bar now. It did not before.', zh: '你的收件箱出现了滚动条。之前是没有的。' },
     { en: 'You agreed to three take-homes. Due Monday.', zh: '你答应了三份作业，都是周一交。' },
+    { en: 'Your out of office reply now says "always."', zh: '你的自动回复现在写着「一直不在」。' },
+    { en: 'Unread count: yes.', zh: '未读：数不清。' },
   ],
 };
 
