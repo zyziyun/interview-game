@@ -19,6 +19,16 @@ export interface Question {
   opts: Option[];
 }
 
+/** What the calendar invite says before each round. */
+export const SLOT_INVITES: Record<Slot, L> = {
+  recruiter: { en: 'Quick chat, 15 min', zh: '快速聊聊，15 分钟' },
+  hm: { en: 'Team fit, 45 min', zh: '团队匹配，45 分钟' },
+  coding: { en: 'Coding, camera on', zh: '编程面，请开摄像头' },
+  culture: { en: 'Culture chat, vibes only', zh: '文化面，只看氛围' },
+  calibration: { en: 'Calibration, one more look', zh: '校准面，再看一眼' },
+  final: { en: 'Final round, also Rachel', zh: '终面，还是 Rachel' },
+};
+
 export const SLOT_TITLES: Record<Slot, L> = {
   recruiter: { en: 'Recruiter', zh: '招聘专员' },
   hm: { en: 'Hiring Manager', zh: '用人经理' },
@@ -114,7 +124,7 @@ export const QUESTIONS: Question[] = [
     q: { en: 'Tell me about a time you disagreed with your manager.', zh: '讲一次你和经理意见不合的经历。' },
     opts: [
       o('I disagreed, then I went along with it.', '我提了异议，然后照做了。', 'Great. Next time, just the second part.', '很好，下次只要后半句。', 8, -6),
-      o("I'm disagreeing with you right now.", '我现在就在跟你意见不合。', 'And how is that going for you?', '那你觉得现在进展如何？', -8, 10),
+      o("I'm disagreeing with you right now.", '我现在就在跟你意见不合。', "Noted. I'll disagree with your disagreement in the feedback form.", '记下了。我会在反馈表里对你的异议提出异议。', -8, 10),
       o("I've never disagreed with anyone.", '我从来没和任何人意见不合过。', "You'll fit right in.", '你会很适合这里。', 14, -14),
     ],
   },
@@ -192,7 +202,7 @@ export const QUESTIONS: Question[] = [
     q: { en: 'Rate your Python from one to ten.', zh: '给你的 Python 水平从一到十打个分。' },
     opts: [
       o('Ten.', '十分。', 'Our principal engineer says six. Interesting.', '我们首席工程师自评六分。有意思。', -8, 4),
-      o('Seven.', '七分。', "So you're not confident.", '那就是没自信。', -2, 2),
+      o('Seven.', '七分。', 'Seven. So you search things.', '七分，就是会搜一下的水平。', -2, 2),
       o('Which version?', '哪个版本的？', 'Very senior. We use the one from 2014.', '很资深。我们用的是 2014 年那个。', 8, -4),
     ],
   },
@@ -344,8 +354,8 @@ export const QUESTIONS: Question[] = [
     slot: 'calibration',
     q: { en: 'From one to ten, how much do you want this job?', zh: '从一到十，你有多想要这份工作？' },
     opts: [
-      o('Ten.', '十。', 'Desperate. Noted.', '太急了。记下了。', -4, -6),
-      o('Seven.', '七。', 'Not committed. Noted.', '不够投入。记下了。', -6, 0),
+      o('Ten.', '十。', 'Desperate. Noted.', '太急了。记下了。', -6, 4),
+      o('Seven.', '七。', "So you'd leave for an eight. Noted.", '那来个八分的你就走了。记下了。', 2, -4),
       o('Eight, with room to grow.', '八，还有成长空间。', 'Growth mindset. Noted.', '成长型思维。记下了。', 12, -8),
     ],
   },
@@ -374,7 +384,7 @@ export const QUESTIONS: Question[] = [
     slot: 'calibration',
     q: { en: 'Do you have any questions for me?', zh: '你有什么问题想问我吗？' },
     opts: [
-      o('What do you like most about working here?', '你最喜欢这里的什么？', '... Next question.', '……下一个问题。', -2, 4),
+      o('What do you like most about working here?', '你最喜欢这里的什么？', 'Honestly? The parking.', '说实话？停车位。', -2, 4),
       o('When will I hear back?', '什么时候能有结果？', 'Six to eight business quarters.', '六到八个工作季度。', 0, -6),
       o('No.', '没有。', 'Great. Neither do we.', '很好，我们也没有。', -6, 8),
     ],
@@ -446,8 +456,88 @@ export const QUESTIONS: Question[] = [
     q: { en: 'The offer expires in 24 hours. Our feedback took six weeks.', zh: '这个 offer 24 小时内有效。我们的反馈花了六周。' },
     opts: [
       o('I accept.', '我接受。', 'Great. Start date is TBD.', '很好，入职日期待定。', 12, -12),
-      o('I need a week.', '我需要一周。', 'So did we. Six of them.', '我们也需要过，需要了六周。', -4, 6),
+      o('I need a week.', '我需要一周。', 'So did we. Six of them.', '我们也要了，要了六周。', -4, 6),
       o('Can I meet the team first?', '能先见见团队吗？', 'You are the team.', '你就是团队。', 2, -4),
+    ],
+  },
+  {
+    id: 'cul-offsite',
+    slot: 'culture',
+    q: { en: 'Our offsite is a hike. Optional. Your manager will be there.', zh: '我们团建是爬山。自愿参加。你领导会去。' },
+    opts: [
+      o("I'll bring snacks.", '我带零食。', 'Great. You also carry the speaker.', '很好，音响也归你背。', 10, -10),
+      o('Is it paid time?', '算工时吗？', "It's a growth opportunity.", '这是一个成长机会。', -6, 6),
+      o("I'll be sick that day.", '那天我会生病。', 'Smart. Most of us are.', '聪明，我们大部分人那天都病了。', -2, 2),
+    ],
+  },
+  {
+    id: 'cul-camera',
+    slot: 'culture',
+    q: { en: 'We keep cameras on in every meeting. It builds trust.', zh: '我们所有会议都要开摄像头。这样建立信任。' },
+    opts: [
+      o('Love that.', '太好了。', 'Great. Your background is now a Monday review topic.', '很好，你的背景墙下周一要拿出来评审。', 10, -10),
+      o('Even the all-hands?', '全员大会也要开？', 'Especially the all-hands. We count the nods.', '尤其是全员大会，我们会数点头次数。', 2, -4),
+      o('What if I have nothing to show?', '我没什么可展示的呢？', 'Then show us that you have nothing to show.', '那就展示一下你没什么可展示的。', -6, 6),
+    ],
+  },
+  {
+    id: 'cul-emoji',
+    slot: 'culture',
+    q: { en: 'Which emoji do you use the most at work?', zh: '你工作中最常用哪个表情？' },
+    opts: [
+      o('The thumbs up.', '点赞。', 'Passive aggressive. Love it.', '有点阴阳怪气，我喜欢。', 6, -6),
+      o('The eyes.', '那个眼睛。', 'We have been watching you too.', '我们也一直在看着你。', 2, -2),
+      o("I don't use emoji.", '我不用表情。', 'Hmm. Hard to read the room.', '嗯，不太会看气氛。', -6, 6),
+    ],
+  },
+  {
+    id: 'fin-reference',
+    slot: 'final',
+    q: { en: 'Can we call your current manager for a reference?', zh: '我们可以打给你现在的领导做背调吗？' },
+    opts: [
+      o('Sure.', '可以。', 'Great. They said you seem distracted lately.', '很好，他说你最近好像有点心不在焉。', 10, -12),
+      o("They don't know I'm looking.", '他不知道我在看机会。', 'They do now.', '现在知道了。', -6, 6),
+      o('Call my mom instead.', '打给我妈吧。', 'She says you never call.', '她说你从来不给她打电话。', 2, -4),
+    ],
+  },
+  {
+    id: 'fin-start',
+    slot: 'final',
+    q: { en: 'When can you start? We need someone yesterday.', zh: '你什么时候能入职？我们昨天就需要人。' },
+    opts: [
+      o('Tomorrow.', '明天。', 'So you will not give notice. Interesting.', '所以你不打算提前通知老东家。有意思。', 10, -10),
+      o('In two weeks.', '两周后。', 'The role may not exist in two weeks.', '两周后这个岗位可能就没了。', -4, 4),
+      o('Why did you need someone yesterday?', '为什么昨天就需要人？', 'Yesterday is when Dave left.', '因为 Dave 昨天走的。', 2, -2),
+    ],
+  },
+  {
+    id: 'fin-ceo-vision',
+    slot: 'final',
+    q: { en: 'One last thing. Do you believe in the vision?', zh: '最后一件事。你相信公司的愿景吗？' },
+    opts: [
+      o('Completely.', '完全相信。', 'Great. Can you tell me what it is? I lost the slide.', '很好。能说说是什么吗？那页 PPT 我找不到了。', 10, -10),
+      o('Which vision?', '哪个愿景？', "This quarter's.", '这个季度的。', -2, 2),
+      o('I believe in the salary.', '我相信薪资。', 'Same. Mine is under review.', '我也是。我的还在评估中。', -6, 6),
+    ],
+  },
+  {
+    id: 'hm-meetings',
+    slot: 'hm',
+    q: { en: 'How do you feel about meetings?', zh: '你怎么看开会？' },
+    opts: [
+      o('I love a good sync.', '我很喜欢对齐。', 'Great. We have one about this answer at three.', '很好，三点有个会专门对齐你这个回答。', 10, -10),
+      o('Could have been an email.', '本来发个邮件就行。', 'We will set up a meeting to discuss that.', '我们会约个会讨论一下这个观点。', -6, 6),
+      o('I take notes and never read them.', '我记笔记，但从来不看。', 'So does everyone. Welcome.', '大家都这样，欢迎。', 2, -2),
+    ],
+  },
+  {
+    id: 'cal-promo',
+    slot: 'calibration',
+    q: { en: 'How would you get promoted here?', zh: '你打算怎么在这里晋升？' },
+    opts: [
+      o('Ship big launches.', '做大项目上线。', 'Launches are nice. Docs about launches get promoted.', '上线挺好的。写上线文档的人才升职。', 6, -6),
+      o('Work hard and wait.', '努力工作，然后等。', 'The waiting part you will be great at.', '等这部分你会很擅长。', -6, 6),
+      o('Interview somewhere else.', '去别家面试。', 'That is how I did it.', '我就是这么升的。', 2, -2),
     ],
   },
 ];
@@ -584,12 +674,15 @@ export interface Ending {
   id: EndingId;
   title: L;
   body: L;
+  /** How the share link greets a friend. */
+  friend: L;
   tone: 'win' | 'loss' | 'weird';
 }
 
 export const ENDINGS: Record<EndingId, Ending> = {
   hired: {
     id: 'hired',
+    friend: { en: 'Your friend got hired. Their badge still does not work.', zh: '你的朋友入职了。工牌还是刷不开。' },
     tone: 'win',
     title: { en: 'Hired', zh: '入职了' },
     body: {
@@ -599,6 +692,7 @@ export const ENDINGS: Record<EndingId, Ending> = {
   },
   become_rachel: {
     id: 'become_rachel',
+    friend: { en: 'Your friend became Rachel.', zh: '你的朋友成了 Rachel。' },
     tone: 'weird',
     title: { en: 'You are Rachel now', zh: '你成了 Rachel' },
     body: {
@@ -608,6 +702,7 @@ export const ENDINGS: Record<EndingId, Ending> = {
   },
   rescinded: {
     id: 'rescinded',
+    friend: { en: 'Your friend signed an offer. It is paused.', zh: '你的朋友签了 offer，然后被暂缓了。' },
     tone: 'loss',
     title: { en: 'Offer rescinded', zh: 'Offer 被收回' },
     body: {
@@ -617,6 +712,7 @@ export const ENDINGS: Record<EndingId, Ending> = {
   },
   reorg: {
     id: 'reorg',
+    friend: { en: 'Your friend got reorged before their laptop arrived.', zh: '你的朋友电脑还没到，团队先重组了。' },
     tone: 'loss',
     title: { en: 'Team reorged', zh: '团队重组' },
     body: {
@@ -626,6 +722,7 @@ export const ENDINGS: Record<EndingId, Ending> = {
   },
   internal: {
     id: 'internal',
+    friend: { en: 'Your friend was the market check.', zh: '你的朋友是来走流程的。' },
     tone: 'loss',
     title: { en: 'Internal candidate', zh: '内部候选人' },
     body: {
@@ -635,6 +732,7 @@ export const ENDINGS: Record<EndingId, Ending> = {
   },
   rejected_free: {
     id: 'rejected_free',
+    friend: { en: 'Your friend got rejected for being too honest.', zh: '你的朋友因为太真诚被拒了。' },
     tone: 'weird',
     title: { en: 'Rejected, and free', zh: '被拒了，但自由了' },
     body: {
@@ -644,15 +742,17 @@ export const ENDINGS: Record<EndingId, Ending> = {
   },
   ghosted: {
     id: 'ghosted',
+    friend: { en: 'Your friend ran out of sanity.', zh: '你的朋友理智归零了。' },
     tone: 'loss',
-    title: { en: 'Ghosted', zh: '已读不回' },
+    title: { en: 'Ghosted', zh: '石沉大海' },
     body: {
       en: 'You ran out of sanity. Your status still says "In review."',
-      zh: '你的理智用完了。状态还是「评估中」。',
+      zh: '理智归零，你的申请石沉大海。状态还是「评估中」。',
     },
   },
   counter: {
     id: 'counter',
+    friend: { en: 'Your friend took the counteroffer.', zh: '你的朋友被挽留了。' },
     tone: 'weird',
     title: { en: 'You stayed', zh: '你留下了' },
     body: {
@@ -662,6 +762,7 @@ export const ENDINGS: Record<EndingId, Ending> = {
   },
   round_ten: {
     id: 'round_ten',
+    friend: { en: 'Your friend turned everything down and went back to round one.', zh: '你的朋友全拒了，又回到了第一轮。' },
     tone: 'weird',
     title: { en: 'Round ten', zh: '第十轮' },
     body: {
@@ -671,6 +772,7 @@ export const ENDINGS: Record<EndingId, Ending> = {
   },
   wrong_email: {
     id: 'wrong_email',
+    friend: { en: 'Your friend got an offer meant for someone else.', zh: '你的朋友收到了一封发错人的 offer。' },
     tone: 'loss',
     title: { en: 'Wrong candidate', zh: '发错人了' },
     body: {
