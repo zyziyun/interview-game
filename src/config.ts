@@ -1,7 +1,7 @@
 // Owner-filled settings. Nothing here is a real account ID until Wendy fills it in.
 export const CONFIG = {
   /** Public URL used in share links and the share card. */
-  siteUrl: 'https://round-nine.vercel.app',
+  siteUrl: 'https://round-nine-game.vercel.app',
 
   /** PayPal tip link, e.g. https://www.paypal.com/paypalme/<handle>. Hidden while it contains YOUR_HANDLE. */
   paypalUrl: 'https://www.paypal.com/paypalme/YOUR_HANDLE',
