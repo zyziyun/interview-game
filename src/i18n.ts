@@ -63,7 +63,6 @@ const UI = {
   cardCta: { en: 'Can you survive Round Nine?', zh: '你能撑过第九轮吗？' },
   tip: { en: 'Tip the panel', zh: '请面试官喝杯咖啡' },
   adLabel: { en: 'Ad', zh: '广告' },
-  adPlaceholder: { en: 'Ad space. Seen by very tired engineers.', zh: '广告位，观众是非常疲惫的工程师。' },
   watch: { en: 'Watch Rachel in the skits', zh: '去看 Rachel 的短剧' },
   privacy: { en: 'Privacy', zh: '隐私' },
   fiction: {

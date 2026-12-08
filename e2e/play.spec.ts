@@ -150,6 +150,7 @@ test('offer screen lists three offers and a decline option', async ({ page }, in
   await page.getByTestId('decline').click();
   await expect(page.getByTestId('result')).toHaveAttribute('data-ending', 'round_ten');
   await expect(page.getByTestId('ad-slot')).toHaveCount(0); // hidden until AdSense IDs are set
+  await expect(page.locator('script[src*="adsbygoogle"]')).toHaveCount(0); // and the script never loads
   await expect(page.locator('.risk')).toHaveCount(0); // we are on the result now
 
 });
