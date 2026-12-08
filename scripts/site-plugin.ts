@@ -84,7 +84,7 @@ export function sitePlugin(site: string): Plugin {
       // Static pages copied from public/ get the same URL.
       for (const f of readdirSync(outDir).filter((n) => n.endsWith('.html') && n !== 'index.html')) {
         const p = join(outDir, f);
-        writeFileSync(p, fillSite(readFileSync(p, 'utf8'), site));
+        writeFileSync(p, fillSite(readFileSync(p, 'utf8'), site).replace('<!--TOKENS-->', `<style id="tokens">${cssVars()}</style>`));
       }
     },
   };

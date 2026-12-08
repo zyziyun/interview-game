@@ -33,7 +33,7 @@ describe('design tokens', () => {
   });
 
   it('components use tokens, not hex values', () => {
-    const shell = [...files('src', '.css'), ...files('src/ui', '.ts'), ...files('src/screens', '.ts'), 'src/card.ts', 'src/main.ts'];
+    const shell = ['public/404.html', 'public/privacy.html', ...files('src', '.css'), ...files('src/ui', '.ts'), ...files('src/screens', '.ts'), 'src/card.ts', 'src/main.ts'];
     for (const f of shell) expect(readFileSync(f, 'utf8'), f).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
     expect(cssVars()).toContain('--c-brand:');
   });
