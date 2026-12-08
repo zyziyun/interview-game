@@ -395,13 +395,19 @@ describe('round 2 fixes', () => {
     for (const e of Object.values(ENDINGS)) expect(e.friend.en && e.friend.zh).toBeTruthy();
   });
 
-  it('share URLs in index.html match the configured site URL', async () => {
+  it('site URLs come only from CONFIG.siteUrl', async () => {
     const { readFileSync } = await import('node:fs');
     const { CONFIG } = await import('../src/config');
-    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-    for (const m of html.matchAll(/https:\/\/[a-z0-9.-]+\.vercel\.app/g)) expect(m[0]).toBe(CONFIG.siteUrl);
-    const robots = readFileSync(new URL('../public/robots.txt', import.meta.url), 'utf8');
-    expect(robots).toContain(CONFIG.siteUrl);
+    const { robotsTxt, sitemapXml, fillSite } = await import('../scripts/site-plugin');
+    for (const f of ['../index.html', '../public/privacy.html']) {
+      const html = readFileSync(new URL(f, import.meta.url), 'utf8');
+      expect(html).not.toMatch(/https:\/\/[a-z0-9.-]+\.vercel\.app/);
+      expect(fillSite(html, CONFIG.siteUrl)).not.toContain('%SITE_URL%');
+    }
+    expect(robotsTxt(CONFIG.siteUrl)).toContain(`${CONFIG.siteUrl}/sitemap.xml`);
+    const map = sitemapXml(CONFIG.siteUrl, '2026-12-08');
+    expect(map).toContain(`<loc>${CONFIG.siteUrl}/</loc>`);
+    expect(map).toContain('<lastmod>2026-12-08</lastmod>');
   });
 });
 
@@ -434,5 +440,34 @@ describe('round 2 recheck fixes', () => {
         if (a.kind === 'question' && b.kind === 'question') expect(a.qid).not.toBe(b.qid);
       }
     }
+  });
+});
+
+describe('i18n hygiene', () => {
+  it('every UI string is used somewhere in the app', async () => {
+    const { readFileSync, readdirSync } = await import('node:fs');
+    const i18n = readFileSync('src/i18n.ts', 'utf8');
+    const block = i18n.slice(i18n.indexOf('const UI = {'), i18n.indexOf('} as const;'));
+    const keys = [...block.matchAll(/^ {2}([a-zA-Z0-9_]+): \{/gm)].map((m) => m[1]);
+    const files = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(`${dir}/${e.name}`) : e.name.endsWith('.ts') && e.name !== 'i18n.ts' ? [`${dir}/${e.name}`] : []));
+    const src = files('src').map((f) => readFileSync(f, 'utf8')).join('\n');
+    const unused = keys.filter((k) => !src.includes(`'${k}'`));
+    expect(keys.length).toBeGreaterThan(40);
+    expect(unused).toEqual([]);
+  });
+});
+
+describe('freshness', () => {
+  it('counts questions shipped this week and tags them new for two weeks', async () => {
+    const { newThisWeek, isNewQuestion, NEW_DAYS } = await import('../src/engine');
+    const q = QUESTIONS.find((x) => x.added)!;
+    expect(newThisWeek(q.added!)).toBeGreaterThan(0);
+    expect(isNewQuestion(q, q.added!)).toBe(true);
+    const later = new Date(Date.parse(q.added!) + NEW_DAYS * 86400000).toISOString().slice(0, 10);
+    expect(isNewQuestion(q, later)).toBe(false);
+    expect(isNewQuestion(q, '2020-01-01')).toBe(false);
+    const old = QUESTIONS.find((x) => !x.added)!;
+    expect(isNewQuestion(old, q.added!)).toBe(false);
   });
 });
