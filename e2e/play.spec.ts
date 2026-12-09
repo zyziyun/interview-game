@@ -198,3 +198,55 @@ test('round nine intro shows Rachel calibration hint', async ({ page }) => {
   }
   await expect(page.getByTestId('hint')).toContainText('Rachel');
 });
+
+test('X follow card: hidden on the result at first, shows after a few seconds, Esc dismisses it for good', async ({ page }) => {
+  await page.goto('/?fast=1&seed=xcard&lang=en');
+  await page.getByTestId('daily').click();
+  await playToEnd(page, 1);
+  const card = page.getByTestId('xcard');
+  await expect(card).toBeHidden();
+  await expect(card).toBeVisible({ timeout: 6000 });
+  const follow = page.getByTestId('xcard-follow');
+  await expect(follow).toHaveAttribute('href', 'https://x.com/Wendy_YunZi');
+  await expect(follow).toHaveAttribute('target', '_blank');
+  await expect(follow).toHaveAttribute('rel', /noopener/);
+  await expect(follow).toContainText('Follow @Wendy_YunZi');
+  await expect(card.locator('img.xcard-avatar')).toHaveAttribute('src', '/x-avatar.jpg');
+  const ok = await page.evaluate(async () => (await fetch('/x-avatar.jpg')).ok);
+  expect(ok).toBe(true);
+  // The card sits below the share buttons, never over them.
+  const share = (await page.getByTestId('share').boundingBox())!;
+  const box = (await card.boundingBox())!;
+  expect(box.y).toBeGreaterThan(share.y + share.height);
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('xcard:dismissed'))).toBe('1');
+  await page.reload();
+  await page.getByTestId('daily').click();
+  await expect(page.getByTestId('result')).toBeVisible();
+  await page.waitForTimeout(3500);
+  await expect(page.getByTestId('xcard')).toHaveCount(0);
+});
+
+test('X follow card: close button and Follow both dismiss it, on a desktop width too', async ({ page, context }) => {
+  await context.route('https://x.com/**', (r) => r.fulfill({ body: 'x' }));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/?fast=1&seed=xcard2&lang=zh');
+  await page.getByTestId('daily').click();
+  await playToEnd(page, 0);
+  await expect(page.getByTestId('xcard')).toBeVisible({ timeout: 6000 });
+  await expect(page.getByTestId('xcard-follow')).toContainText('关注 @Wendy_YunZi');
+  const popup = context.waitForEvent('page');
+  await page.getByTestId('xcard-follow').click();
+  const opened = await popup;
+  expect(opened.url()).toContain('x.com/Wendy_YunZi');
+  await opened.close();
+  await expect(page.getByTestId('xcard')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('xcard:dismissed'))).toBe('1');
+  await page.evaluate(() => localStorage.removeItem('xcard:dismissed'));
+  await page.locator('#home').click();
+  await page.getByTestId('daily').click();
+  await expect(page.getByTestId('xcard')).toBeVisible({ timeout: 6000 });
+  await page.getByTestId('xcard-close').click();
+  await expect(page.getByTestId('xcard')).toHaveCount(0);
+});
