@@ -84,6 +84,13 @@ export const UI = {
   newThisWeek: { en: 'New this week: {n} questions', zh: '本周新题：{n} 道' },
   newTag: { en: 'New', zh: '新题' },
   swipe: { en: 'Swipe for the other offers', zh: '左右滑动看其他 offer' },
+  xHead: { en: 'Rachel is not the last thing I will build.', zh: 'Rachel 不会是我做的最后一个东西。' },
+  xBody: {
+    en: 'I make small free games and tools like this one. Follow me on X to catch the next.',
+    zh: '我会一直做这种免费的小游戏和小工具，在 X 上关注我，下一个出来你第一时间就能看到。',
+  },
+  xFollow: { en: 'Follow', zh: '关注' },
+  xClose: { en: 'Close', zh: '关闭' },
 } as const;
 
 export type UIKey = keyof typeof UI;

@@ -16,6 +16,7 @@ import { clock } from '../ui/timers';
 import { footerLinks, langToggle } from '../ui/hud';
 import { shareText, shareUrl, whyLine } from '../ui/share';
 import { adSlot, fillAd } from '../ui/ads';
+import { armXCard, xCard } from '../ui/xcard';
 import { S } from '../state';
 import { screen } from '../ui/screen';
 import { home } from './home';
@@ -59,11 +60,13 @@ export function result(replay: boolean) {
       ${S.run!.mode === 'daily' ? `<button class="btn ghost" id="toendless">${t('playEndless')}</button>` : `<button class="btn ghost" id="again">${t('again')}</button>`}
       <button class="btn ghost" id="home">${t('home')}</button>
     </div>
+    ${xCard()}
     ${adSlot()}
     <footer class="foot">${footerLinks()}<p>${t('fiction')}</p></footer>
     <canvas id="card" hidden></canvas>
   </main>`, () => result(true));
   fillAd();
+  armXCard(app);
   const canvas = app.querySelector<HTMLCanvasElement>('#card')!;
   const img = app.querySelector<HTMLImageElement>('#cardimg')!;
   drawCard(canvas, S.run!);

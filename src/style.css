@@ -1530,3 +1530,96 @@ html[lang^='zh'] .round-pill {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Follow on X card: shown under the result after a finished run, web build only. */
+.xcard {
+  position: relative;
+  background: var(--c-card);
+  border: var(--rule);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-s);
+  padding: 16px 18px 18px;
+  display: grid;
+  gap: 10px;
+}
+.xcard[hidden] {
+  display: none;
+}
+.xcard.in {
+  animation: xcard-in 0.35s ease-out both;
+}
+@keyframes xcard-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xcard.in {
+    animation: none;
+  }
+}
+.xcard p {
+  margin: 0;
+}
+.xcard-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 44px;
+}
+.xcard-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: var(--rule);
+  flex: none;
+}
+.xcard-who p {
+  display: grid;
+  font-size: var(--fs-body);
+  line-height: 1.25;
+}
+.xcard-who span {
+  font-size: var(--fs-s);
+  color: var(--c-mute);
+}
+.xcard-head {
+  font-size: var(--fs-m);
+  font-weight: 850;
+  line-height: 1.25;
+}
+.xcard-body {
+  font-size: var(--fs-body);
+}
+.xcard-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  background: none;
+  color: var(--c-ink);
+  font: inherit;
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+}
+.xcard-close:focus-visible {
+  outline: 3px solid var(--c-warn);
+  outline-offset: -3px;
+}
+.btn.xcard-follow {
+  background: var(--c-ink);
+  color: var(--c-paper);
+  justify-self: start;
+  min-height: 56px;
+}
+@media (hover: hover) {
+  .btn.xcard-follow:hover {
+    background: var(--c-ink);
+    color: var(--c-paper);
+    transform: translate(-1px, -1px);
+  }
+}

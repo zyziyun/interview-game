@@ -822,5 +822,9 @@
   "inbox.bad.3": "Tu respuesta automática ahora dice «Ausente: siempre».",
   "inbox.bad.4": "Sin leer: sí.",
   "inbox.hit": "El que te tumbó: «{e}»",
-  "ui.timerLabel": "Tiempo restante"
+  "ui.timerLabel": "Tiempo restante",
+  "ui.xHead": "Rachel no va a ser lo último que haga.",
+  "ui.xBody": "Hago juegos y herramientas pequeños y gratis como este. Sígueme en X para no perderte el próximo.",
+  "ui.xFollow": "Seguir a",
+  "ui.xClose": "Cerrar"
 }

@@ -822,5 +822,9 @@
   "inbox.bad.3": "Ton message d’absence dit maintenant « toujours ».",
   "inbox.bad.4": "Non lus : oui.",
   "inbox.hit": "Celui qui t’a eue : « {e} »",
-  "ui.timerLabel": "Temps restant"
+  "ui.timerLabel": "Temps restant",
+  "ui.xHead": "Rachel ne sera pas mon dernier projet.",
+  "ui.xBody": "Je fais de petits jeux et outils gratuits comme celui-ci. Suis-moi sur X pour ne pas rater le prochain.",
+  "ui.xFollow": "Suivre",
+  "ui.xClose": "Fermer"
 }
